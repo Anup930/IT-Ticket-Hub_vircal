@@ -323,10 +323,12 @@
 
   <script>
     // *** PASTE YOUR DEPLOYED URL HERE ***
-    // const API_URL = "https://script.google.com/macros/s/AKfycbzOk6hCXbs51Hddw322AY4wMyw6xYQxK2O_uh6ui28pU4BsiOmtLsLBjSC0Od7igvjH/exec";
-    // const API_URL ="https://script.google.com/macros/s/AKfycbzsrAQ-iO6J0PT8d-_zqJfWo0QAeMqNcEEwr7AYWPxRaEa850O5AZfTLL4a3ZOcest_/exec"
-    const API_URL ="https://script.google.com/macros/s/AKfycbzOk6hCXbs51Hddw322AY4wMyw6xYQxK2O_uh6ui28pU4BsiOmtLsLBjSC0Od7igvjH/exec"
-    
+    const API_URL = "https://script.google.com/macros/s/AKfycbz80vESYN-JrzvlkcfkDEtXjY_rc9p1IsTowYAzI6w1Wehfyh-Q9ihf_-I7sM__l44NYA/exec";
+
+    // --- 🔒 CLEAR OLD TOKENS ON PAGE LOAD 🔒 ---
+    sessionStorage.clear();
+    localStorage.removeItem("erp_security_token");
+
     // --- LOGIN LOGIC ---
     document.getElementById('loginForm').addEventListener('submit', function(e) {
       e.preventDefault();
@@ -351,8 +353,16 @@
         if(data.success) {
           msg.className = "text-success";
           msg.textContent = "Login Successful! Redirecting...";
-          sessionStorage.setItem('userId', data.userId);
-          sessionStorage.setItem('role', data.role);
+          
+          // 🔒 SAVE TOKEN FOR SECURE API CALLS 🔒
+          localStorage.setItem("erp_security_token", data.token); 
+          
+          // Save user object in sessionStorage (For auth.js logic)
+          const userData = {
+             userId: data.userId,
+             role: data.role
+          };
+          sessionStorage.setItem("user", JSON.stringify(userData));
           
           setTimeout(() => {
             if(data.role === 'Admin') window.location.href = 'admin.html';
@@ -414,6 +424,7 @@
         btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Sending...';
         msg.textContent = "";
 
+        // No token needed for forgot password (action bypasses token check in backend)
         fetch(API_URL, { 
             method: 'POST', 
             body: JSON.stringify({ action: 'forgotPassword', userId: input }) 
@@ -455,6 +466,7 @@
         btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Updating...';
         msg.textContent = "";
 
+        // No token needed for manual change password from login screen
         fetch(API_URL, { 
             method: 'POST', 
             body: JSON.stringify({ 
