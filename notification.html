@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Notifications - IT Ticket Hub</title>
@@ -50,19 +51,13 @@
 </div>
 
 <script>
-  // *** PASTE YOUR API URL HERE ***
-  // const API_URL ="https://script.google.com/macros/s/AKfycbzsrAQ-iO6J0PT8d-_zqJfWo0QAeMqNcEEwr7AYWPxRaEa850O5AZfTLL4a3ZOcest_/exec"
-  const API_URL ="https://script.google.com/macros/s/AKfycbzOk6hCXbs51Hddw322AY4wMyw6xYQxK2O_uh6ui28pU4BsiOmtLsLBjSC0Od7igvjH/exec"
-  // const API_URL = "https://script.google.com/macros/s/AKfycbzOk6hCXbs51Hddw322AY4wMyw6xYQxK2O_uh6ui28pU4BsiOmtLsLBjSC0Od7igvjH/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbz80vESYN-JrzvlkcfkDEtXjY_rc9p1IsTowYAzI6w1Wehfyh-Q9ihf_-I7sM__l44NYA/exec";
 
-  const userId = sessionStorage.getItem('userId');
-  const role = sessionStorage.getItem('role');
+  // 🎯 FIX: 'auth.js' wala data use kar rahe hain
+  const userId = user.userId;
+  const role = user.role;
 
-  if(!userId) window.location.href = 'index.html';
-
-  window.onload = function() {
-    fetchNotifications();
-  };
+  window.onload = function() { fetchNotifications(); };
 
   function goBack() {
     if(role === 'Admin') window.location.href = 'admin.html';
@@ -84,11 +79,7 @@
         } else {
           list.classList.remove('d-none');
           data.forEach(n => {
-            // Determine Icon and Color
-            let icon = 'fa-info-circle'; 
-            let bgClass = 'bg-secondary';
-            let textClass = 'text-secondary';
-            
+            let icon = 'fa-info-circle'; let bgClass = 'bg-secondary'; let textClass = 'text-secondary';
             if(n.type === 'new') { icon = 'fa-plus'; bgClass = 'bg-primary'; textClass = 'text-primary'; }
             else if(n.type === 'feedback') { icon = 'fa-star'; bgClass = 'bg-warning'; textClass = 'text-warning'; }
             else if(n.type === 'reply') { icon = 'fa-comment-dots'; bgClass = 'bg-success'; textClass = 'text-success'; }
