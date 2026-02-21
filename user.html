@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Dashboard - IT Ticket Hub</title>
@@ -334,34 +335,26 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  // *** PASTE YOUR GOOGLE APPS SCRIPT URL HERE ***
-  // const API_URL ="https://script.google.com/macros/s/AKfycbzsrAQ-iO6J0PT8d-_zqJfWo0QAeMqNcEEwr7AYWPxRaEa850O5AZfTLL4a3ZOcest_/exec"
-  const API_URL ="https://script.google.com/macros/s/AKfycbzOk6hCXbs51Hddw322AY4wMyw6xYQxK2O_uh6ui28pU4BsiOmtLsLBjSC0Od7igvjH/exec"
-  // const API_URL = "https://script.google.com/macros/s/AKfycbzOk6hCXbs51Hddw322AY4wMyw6xYQxK2O_uh6ui28pU4BsiOmtLsLBjSC0Od7igvjH/exec"; 
+  const API_URL = "https://script.google.com/macros/s/AKfycbz80vESYN-JrzvlkcfkDEtXjY_rc9p1IsTowYAzI6w1Wehfyh-Q9ihf_-I7sM__l44NYA/exec";
 
-  const userId = sessionStorage.getItem('userId');
-  if(!userId) window.location.href = 'index.html';
+  // 🎯 FIX: 'auth.js' wala data use kar rahe hain
+  const userId = user.userId;
   document.getElementById('displayUserId').innerText = userId;
 
   let allTickets = [], currentTicketId = null;
-  let isSubmitting = false; // Fix: Global Flag for duplicate protection
+  let isSubmitting = false; 
 
   window.onload = () => fetchTickets();
 
   function toggleSidebar() { document.getElementById("wrapper").classList.toggle("toggled"); }
 
-  // --- FETCH TICKETS ---
   function fetchTickets() {
     fetch(`${API_URL}?action=getTickets&userId=${userId}&role=User`)
       .then(res => res.json())
       .then(data => {
         allTickets = data || [];
         updateStats();
-        
-        // --- START REVIEW POPUP TIMER ---
         initReviewPopup();
-
-        // Maintain current view (All vs Open)
         const isAll = document.getElementById('menu-all').classList.contains('active');
         renderTickets(isAll ? 'All' : 'Open');
       })
@@ -401,7 +394,7 @@
       else if (t.status === 'In Progress') badgeClass = 'badge-status bg-progress';
       else if (t.status === 'Resolved') badgeClass = 'badge-status bg-resolved';
       else if (t.status === 'Closed') badgeClass = 'badge-status bg-closed';
-      else if (t.status === 'Reopened') badgeClass = 'badge-status bg-reopened'; // Fix: Support Reopened Badge
+      else if (t.status === 'Reopened') badgeClass = 'badge-status bg-reopened'; 
       else badgeClass = 'badge-status bg-progress'; 
 
       let prioClass = t.priority === 'High' ? 'text-danger fw-bold' : 'text-dark';
@@ -417,56 +410,46 @@
     });
   }
 
-  // --- DETAIL MODAL LOGIC ---
   function openDetail(id) {
       currentTicketId = id;
       const t = allTickets.find(x => x.id === id);
       if (!t) return;
 
-      // 1. Basic Details Fill Karein
       document.getElementById('modalTicketId').innerText = "#" + t.id;
       document.getElementById('detailDate').innerText = t.fullCreated;
       document.getElementById('detailDesc').innerText = t.desc;
       
-      // 2. Status Badge Update (Reopened status ke support ke saath)
       const badgeEl = document.getElementById('detailStatusBadge');
       badgeEl.innerText = t.status;
       badgeEl.className = 'badge ';
       if (t.status === 'New') badgeEl.classList.add('bg-new');
       else if (t.status === 'Resolved') badgeEl.classList.add('bg-resolved');
       else if (t.status === 'Closed') badgeEl.classList.add('bg-closed');
-      else if (t.status === 'Reopened') badgeEl.classList.add('bg-reopened'); // Support Reopened status
+      else if (t.status === 'Reopened') badgeEl.classList.add('bg-reopened'); 
       else badgeEl.classList.add('bg-progress');
 
-      // 3. Logic Flags
       const isClosed = (t.status === 'Resolved' || t.status === 'Closed');
       const hasRated = (t.rating && t.rating !== "");
 
-      // 4. Default View Reset (Sab kuch hide karein pehle)
       document.getElementById('chatInputSection').classList.toggle('d-none', isClosed);
       document.getElementById('reviewSection').classList.add('d-none');
-      document.getElementById('reopenSection').classList.add('d-none'); // Naya section hide
+      document.getElementById('reopenSection').classList.add('d-none'); 
       document.getElementById('reviewDoneSection').classList.add('d-none');
 
-      // 5. Chat History Load Karein
       loadChat(t.logs);
 
-      // 6. Conditional Sections (Resolved/Closed tickets ke liye)
       if (isClosed) {
         if (hasRated) {
-          // Agar rating di ja chuki hai
           document.getElementById('reviewDoneSection').classList.remove('d-none');
           document.getElementById('displayRating').innerText = t.rating;
           document.getElementById('displayFeedback').innerText = t.feedback || "No comment.";
         } else {
-          // Agar rating pending hai toh Rating aur Reopen dono dikhayenge
           document.getElementById('reviewSection').classList.remove('d-none');
           document.getElementById('reopenSection').classList.remove('d-none'); 
-          setRating(0); // Rating reset karein
+          setRating(0); 
         }
       }
 
-      // 7. Modal Show Karein
       new bootstrap.Modal(document.getElementById('ticketDetailModal')).show();
   }
 
@@ -478,14 +461,14 @@
     logs.split('\n').forEach(line => {
       if (!line.trim()) return;
       const m = line.match(pattern);
-      let time="", user="", msg=line;
-      if(m) { time=m[1]; user=m[2]; msg=m[3]; }
+      let time="", chatUser="", msg=line;
+      if(m) { time=m[1]; chatUser=m[2]; msg=m[3]; }
 
-      const isMe = user.toLowerCase() === userId.toLowerCase();
+      const isMe = chatUser.toLowerCase() === userId.toLowerCase();
       
       win.innerHTML += `
         <div class="chat-bubble ${isMe?'chat-right':'chat-left'}">
-          <div class="chat-user text-${isMe?'success':'primary'}">${isMe ? 'You' : user}</div>
+          <div class="chat-user text-${isMe?'success':'primary'}">${isMe ? 'You' : chatUser}</div>
           <span>${msg}</span><div class="chat-meta">${time}</div>
         </div>`;
     });
@@ -499,9 +482,10 @@
     const btn = document.getElementById('sendBtn');
     btn.disabled = true; 
     
+    // 🔒 TOKEN ATTACHED 🔒
     fetch(API_URL, {
       method: 'POST',
-      body: JSON.stringify({ action: 'addUpdate', ticketId: currentTicketId, userId: userId, message: msg })
+      body: JSON.stringify({ action: 'addUpdate', ticketId: currentTicketId, userId: userId, message: msg, token: securityToken })
     })
     .then(res => res.json())
     .then(data => {
@@ -512,9 +496,7 @@
         win.innerHTML += `<div class="chat-bubble chat-right"><div class="chat-user text-success">You</div><span>${msg}</span><div class="chat-meta">${time}</div></div>`;
         win.scrollTop = win.scrollHeight;
         fetchTickets(); 
-      } else {
-        alert("Error: " + data.message);
-      }
+      } else alert("Error: " + data.message);
     })
     .catch(err => alert("Connection Error"))
     .finally(() => { btn.disabled = false; document.getElementById('chatMessage').focus(); });
@@ -522,7 +504,6 @@
 
   function handleEnter(e) { if(e.key === 'Enter') sendMessage(); }
 
-  // --- REVIEW LOGIC (Main Modal) ---
   function setRating(val) {
     document.getElementById('selectedRating').value = val;
     document.querySelectorAll('.clickable-star').forEach((s, idx) => {
@@ -537,9 +518,10 @@
     const btn = document.querySelector('#reviewSection button');
     btn.disabled = true; btn.innerText = "Submitting...";
     
+    // 🔒 TOKEN ATTACHED 🔒
     fetch(API_URL, {
       method: 'POST',
-      body: JSON.stringify({ action: 'submitReview', ticketId: currentTicketId, rating: rating, feedback: document.getElementById('reviewComment').value })
+      body: JSON.stringify({ action: 'submitReview', ticketId: currentTicketId, rating: rating, feedback: document.getElementById('reviewComment').value, token: securityToken })
     })
     .then(res => res.json())
     .then(data => {
@@ -553,16 +535,15 @@
     .finally(() => { btn.disabled = false; btn.innerText = "Submit Review"; });
   }
 
-  // --- CREATE TICKET ---
   document.getElementById('createForm').addEventListener('submit', function(e) {
     e.preventDefault();
-    if (isSubmitting) return; // Fix: Prevent duplicate submissions
+    if (isSubmitting) return; 
 
     isSubmitting = true;
     const btn = document.getElementById('submitBtn'); 
-    btn.disabled = true; 
-    btn.innerText = "Creating...";
+    btn.disabled = true; btn.innerText = "Creating...";
     
+    // 🔒 TOKEN ATTACHED 🔒
     fetch(API_URL, {
       method: 'POST',
       body: JSON.stringify({
@@ -570,7 +551,8 @@
         userId: userId,
         subject: document.getElementById('subject').value,
         priority: document.getElementById('priority').value,
-        desc: document.getElementById('desc').value
+        desc: document.getElementById('desc').value,
+        token: securityToken
       })
     })
     .then(r => r.json())
@@ -580,31 +562,18 @@
         document.getElementById('createForm').reset();
         alert("Ticket Created!");
         fetchTickets();
-      } else {
-        alert(d.message);
-      }
+      } else alert(d.message);
     })
     .catch(err => alert("Server Connection Error"))
     .finally(() => { 
-        isSubmitting = false; // Reset Flag
-        btn.disabled = false; 
-        btn.innerText = "Submit Ticket"; 
+        isSubmitting = false; btn.disabled = false; btn.innerText = "Submit Ticket"; 
     });
   });
 
-  // --- NEW: PENDING REVIEW POPUP LOGIC ---
-  function initReviewPopup() {
-    setTimeout(() => {
-      checkPendingReviews();
-    }, 10000); // 10 Sec Delay
-  }
+  function initReviewPopup() { setTimeout(() => { checkPendingReviews(); }, 10000); }
 
   function checkPendingReviews() {
-    const unrated = allTickets.filter(t => 
-      (t.status === 'Resolved' || t.status === 'Closed') && 
-      (!t.rating || t.rating === "" || t.rating == 0)
-    );
-
+    const unrated = allTickets.filter(t => (t.status === 'Resolved' || t.status === 'Closed') && (!t.rating || t.rating === "" || t.rating == 0));
     if (unrated.length === 0) return; 
 
     const listContainer = document.getElementById('pendingReviewList');
@@ -634,20 +603,14 @@
       `;
     });
 
-    if(unrated.length > 3) {
-      listContainer.innerHTML += `<div class="text-center small text-muted">+ ${unrated.length - 3} more tickets</div>`;
-    }
-
+    if(unrated.length > 3) listContainer.innerHTML += `<div class="text-center small text-muted">+ ${unrated.length - 3} more tickets</div>`;
     new bootstrap.Modal(document.getElementById('pendingReviewModal')).show();
   }
 
   function highlightMiniStars(id, count) {
     const card = document.getElementById(`card-${id}`);
     const stars = card.querySelectorAll('.mini-stars i');
-    stars.forEach((s, idx) => {
-      if (idx < count) s.classList.add('text-warning');
-      else s.classList.remove('text-warning');
-    });
+    stars.forEach((s, idx) => { if (idx < count) s.classList.add('text-warning'); else s.classList.remove('text-warning'); });
   }
 
   function resetMiniStars(id) {
@@ -660,9 +623,10 @@
     const card = document.getElementById(`card-${ticketId}`);
     card.innerHTML = `<div class="text-center py-3 text-success"><i class="fas fa-spinner fa-spin me-2"></i>Submitting...</div>`;
 
+    // 🔒 TOKEN ATTACHED 🔒
     fetch(API_URL, {
       method: 'POST',
-      body: JSON.stringify({ action: 'submitReview', ticketId: ticketId, rating: rating, feedback: "Rated via Quick Popup" })
+      body: JSON.stringify({ action: 'submitReview', ticketId: ticketId, rating: rating, feedback: "Rated via Quick Popup", token: securityToken })
     })
     .then(res => res.json())
     .then(data => {
@@ -671,12 +635,10 @@
         setTimeout(() => { card.remove(); }, 1500);
         
         const t = allTickets.find(x => x.id === ticketId);
-        if(t) { t.rating = rating; }
+        if(t) t.rating = rating; 
         
         if(document.querySelectorAll('.review-card').length <= 1) {
-          setTimeout(() => {
-            bootstrap.Modal.getInstance(document.getElementById('pendingReviewModal')).hide();
-          }, 2000);
+          setTimeout(() => { bootstrap.Modal.getInstance(document.getElementById('pendingReviewModal')).hide(); }, 2000);
         }
       }
     });
@@ -684,25 +646,16 @@
 
   function triggerReopen() {
     const reason = document.getElementById('reopenReason').value.trim();
-    if (!reason) {
-      alert("Please provide a reason for reopening the ticket.");
-      return;
-    }
-
+    if (!reason) { alert("Please provide a reason for reopening the ticket."); return; }
     if (!confirm("Are you sure? This will escalate the ticket to Management (HOD).")) return;
 
     const btn = document.getElementById('reopenBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+    btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
 
+    // 🔒 TOKEN ATTACHED 🔒
     fetch(API_URL, {
       method: 'POST',
-      body: JSON.stringify({ 
-        action: 'reopenTicket', 
-        ticketId: currentTicketId, 
-        userId: userId, 
-        reason: reason 
-      })
+      body: JSON.stringify({ action: 'reopenTicket', ticketId: currentTicketId, userId: userId, reason: reason, token: securityToken })
     })
     .then(res => res.json())
     .then(data => {
@@ -710,18 +663,14 @@
         alert("Ticket Reopened successfully and escalated to HOD.");
         bootstrap.Modal.getInstance(document.getElementById('ticketDetailModal')).hide();
         fetchTickets();
-      } else {
-        alert("Error: " + data.message);
-      }
+      } else alert("Error: " + data.message);
     })
     .catch(err => alert("Connection Error"))
     .finally(() => {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Reopen & Escalate Ticket';
+      btn.disabled = false; btn.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Reopen & Escalate Ticket';
     });
   }
-
-  function logout() { sessionStorage.clear(); window.location.href = 'index.html'; }
 </script>
+
 </body>
 </html>
