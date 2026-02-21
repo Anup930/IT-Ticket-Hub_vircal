@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard | IT Ticket Hub</title>
@@ -517,22 +518,17 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script>
-  // *** PASTE YOUR GOOGLE APPS SCRIPT URL HERE ***
-   // const API_URL ="https://script.google.com/macros/s/AKfycbzsrAQ-iO6J0PT8d-_zqJfWo0QAeMqNcEEwr7AYWPxRaEa850O5AZfTLL4a3ZOcest_/exec"
-    const API_URL ="https://script.google.com/macros/s/AKfycbzOk6hCXbs51Hddw322AY4wMyw6xYQxK2O_uh6ui28pU4BsiOmtLsLBjSC0Od7igvjH/exec"
+  const API_URL = "https://script.google.com/macros/s/AKfycbz80vESYN-JrzvlkcfkDEtXjY_rc9p1IsTowYAzI6w1Wehfyh-Q9ihf_-I7sM__l44NYA/exec";
 
-  // Auth Check
-  const userId = sessionStorage.getItem('userId');
-  const role = sessionStorage.getItem('role');
+  // 🎯 FIX: 'auth.js' wala data use kar rahe hain
+  const userId = user.userId;
+  const role = user.role;
   if(role !== 'Admin') window.location.href = 'index.html';
   
-  // Set Sidebar Info
   document.getElementById('displayUser').innerText = userId;
   document.getElementById('userInitial').innerText = userId.charAt(0).toUpperCase();
 
   let fullData = [], filteredData = [], currentPage = 1, rowsPerPage = 20, currentTab = 'All', currentTicketId = null;
-  
-  // *** FIX: SUBMISSION LOCK FLAG ***
   let isSubmitting = false; 
 
   window.onload = () => { 
@@ -551,15 +547,9 @@
       });
   }
 
-  // *** URGENT POPUP LOGIC ***
   function initUrgentPopup() {
     setTimeout(() => {
-      const highPrioTickets = fullData.filter(t => 
-        t.priority === 'High' && 
-        t.status !== 'Resolved' && 
-        t.status !== 'Closed'
-      );
-
+      const highPrioTickets = fullData.filter(t => t.priority === 'High' && t.status !== 'Resolved' && t.status !== 'Closed');
       const totalOpen = fullData.filter(t => t.status !== 'Resolved' && t.status !== 'Closed').length;
 
       if (highPrioTickets.length === 0) return; 
@@ -589,9 +579,7 @@
       if(highPrioTickets.length > 3) {
         listContainer.innerHTML += `<div class="text-center small text-danger mt-2 fw-bold">+ ${highPrioTickets.length - 3} more critical tickets</div>`;
       }
-
       new bootstrap.Modal(document.getElementById('urgentPopup')).show();
-
     }, 10000); 
   }
 
@@ -610,41 +598,31 @@
     document.getElementById('statOpen').innerText = fullData.filter(t => t.status !== 'Resolved' && t.status !== 'Closed').length;
     document.getElementById('statResolved').innerText = fullData.filter(t => t.status === 'Resolved').length;
     document.getElementById('statClosed').innerText = fullData.filter(t => t.status === 'Closed').length;
-    // Update Reopened Stat
     document.getElementById('statReopened').innerText = fullData.filter(t => t.status === 'Reopened').length;
   }
 
   function applyFilters() {
     const search = document.getElementById('searchInput').value.toLowerCase();
-    
     let temp = fullData;
-    // Open includes Reopened in this filter
     if (currentTab === 'Open') temp = fullData.filter(t => t.status !== 'Resolved' && t.status !== 'Closed');
     else if (currentTab === 'Resolved') temp = fullData.filter(t => t.status === 'Resolved');
     else if (currentTab === 'Closed') temp = fullData.filter(t => t.status === 'Closed');
 
     if (search) {
       temp = temp.filter(t => 
-        (t.id && t.id.toLowerCase().includes(search)) ||
-        (t.user && t.user.toLowerCase().includes(search)) ||
-        (t.subject && t.subject.toLowerCase().includes(search)) ||
-        (t.priority && t.priority.toLowerCase().includes(search)) ||
-        (t.status && t.status.toLowerCase().includes(search)) ||
-        (t.date && t.date.toLowerCase().includes(search))
+        (t.id && t.id.toLowerCase().includes(search)) || (t.user && t.user.toLowerCase().includes(search)) ||
+        (t.subject && t.subject.toLowerCase().includes(search)) || (t.priority && t.priority.toLowerCase().includes(search)) ||
+        (t.status && t.status.toLowerCase().includes(search)) || (t.date && t.date.toLowerCase().includes(search))
       );
     }
-
-    filteredData = temp; 
-    currentPage = 1; 
-    renderTable();
+    filteredData = temp; currentPage = 1; renderTable();
   }
 
   function renderTable() {
     const start = (currentPage - 1) * rowsPerPage;
     const end = start + rowsPerPage;
     const pageData = filteredData.slice(start, end);
-    const tbody = document.getElementById('adminBody'); 
-    tbody.innerHTML = '';
+    const tbody = document.getElementById('adminBody'); tbody.innerHTML = '';
     
     if(!pageData.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted">No tickets found matching your filters.</td></tr>'; return; }
 
@@ -687,7 +665,6 @@
     return `<span class="priority-dot p-low"></span>`;
   }
 
-  // --- MODAL & CHAT ---
   function openAdminModal(id) {
     currentTicketId = id;
     const t = fullData.find(x => x.id === id);
@@ -736,7 +713,11 @@
 
     btn.disabled=true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
     
-    fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'adminUpdate', ticketId: currentTicketId, userId: userId, message: msg, status: st }) })
+    // 🔒 TOKEN ATTACHED 🔒
+    fetch(API_URL, { 
+      method: 'POST', 
+      body: JSON.stringify({ action: 'adminUpdate', ticketId: currentTicketId, userId: userId, message: msg, status: st, token: securityToken }) 
+    })
     .then(r=>r.json()).then(d => {
       if(d.success) { 
         document.getElementById('adminMsg').value=''; 
@@ -767,23 +748,18 @@
 
   function openCreateModal() { new bootstrap.Modal(document.getElementById('createModal')).show(); }
   
-  // *** FIX: PREVENT DOUBLE SUBMISSION ***
   document.getElementById('createForm').addEventListener('submit', function(e) {
     e.preventDefault();
-
-    // 1. Check if already submitting
     if (isSubmitting) return; 
 
     const selUser = $('#userSelect').val();
     if(!selUser) { alert("Please select a user"); return; }
     
-    // 2. Lock Submission
     isSubmitting = true; 
-
     const btn = document.getElementById('createBtn'); 
-    btn.disabled = true; 
-    btn.innerText = "Creating...";
+    btn.disabled = true; btn.innerText = "Creating...";
     
+    // 🔒 TOKEN ATTACHED 🔒
     fetch(API_URL, { 
       method: 'POST', 
       body: JSON.stringify({ 
@@ -792,7 +768,8 @@
         creatorId: userId, 
         subject: document.getElementById('newSubject').value, 
         priority: document.getElementById('newPriority').value, 
-        desc: document.getElementById('newDesc').value 
+        desc: document.getElementById('newDesc').value,
+        token: securityToken 
       }) 
     })
     .then(r=>r.json()).then(d => {
@@ -802,19 +779,13 @@
         $('#userSelect').val(null).trigger('change'); 
         alert("Ticket Created Successfully"); 
         initFetch(); 
-      } 
-      else alert(d.message);
+      } else alert(d.message);
     })
     .catch(err => alert("Error: " + err))
     .finally(() => { 
-      // 3. Unlock Submission
-      isSubmitting = false; 
-      btn.disabled = false; 
-      btn.innerText = "Create Ticket"; 
+      isSubmitting = false; btn.disabled = false; btn.innerText = "Create Ticket"; 
     });
   });
-
-  function logout() { sessionStorage.clear(); window.location.href = 'index.html'; }
 </script>
 </body>
 </html>
