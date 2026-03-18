@@ -100,6 +100,17 @@
     .mini-stars i { transition: 0.2s; padding: 0 2px; }
     .mini-stars i:hover, .mini-stars i.hovered { color: #fbbf24; }
     .text-warning { color: #fbbf24 !important; }
+
+    /* --- FILE ATTACHMENT --- */
+    .attach-btn { background: none; border: none; color: #64748b; font-size: 1.2rem; padding: 0 8px; cursor: pointer; transition: color 0.2s; }
+    .attach-btn:hover { color: #2563eb; }
+    .file-preview-bar { background: #f8fafc; border: 1px solid #e2e8f0; border-top: none; padding: 8px 12px; display: flex; align-items: center; gap: 10px; font-size: 0.82rem; }
+    .file-preview-bar .remove-file { cursor: pointer; color: #ef4444; margin-left: auto; }
+    .chat-image { max-width: 200px; max-height: 200px; border-radius: 8px; cursor: pointer; display: block; margin-top: 6px; }
+    .chat-file-link { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; border-radius: 8px; padding: 6px 12px; text-decoration: none; color: #334155; font-size: 0.82rem; margin-top: 6px; border: 1px solid #e2e8f0; }
+    .chat-file-link:hover { background: #e2e8f0; }
+    #fileInput { display: none; }
+    .upload-progress { font-size: 0.75rem; color: #6366f1; margin-left: 6px; }
   </style>
 </head>
 <body>
@@ -217,9 +228,21 @@
         <h6 class="fw-bold text-secondary px-1"><i class="fas fa-comments me-2"></i>Conversation</h6>
         <div id="chatWindow" class="chat-container mb-0" style="border-bottom-left-radius: 0; border-bottom-right-radius: 0;"></div>
 
-        <div id="chatInputSection" class="bg-white p-2 border border-top-0 rounded-bottom d-flex gap-2">
-          <input type="text" id="chatMessage" class="form-control" placeholder="Type a message..." onkeypress="handleEnter(event)">
-          <button class="btn btn-success" id="sendBtn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        <div id="chatInputSection" class="bg-white border border-top-0 rounded-bottom">
+          <div id="filePreviewBar" class="file-preview-bar d-none">
+            <i class="fas fa-paperclip text-primary"></i>
+            <span id="filePreviewName" class="text-truncate" style="max-width: 200px;"></span>
+            <span id="filePreviewSize" class="text-muted"></span>
+            <span class="remove-file" onclick="removeAttachment()" title="Remove"><i class="fas fa-times-circle"></i></span>
+          </div>
+          <div class="d-flex gap-2 p-2 align-items-center">
+            <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleFileSelect(event)">
+            <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Attach file (max 2MB)">
+              <i class="fas fa-paperclip"></i>
+            </button>
+            <input type="text" id="chatMessage" class="form-control" placeholder="Type a message..." onkeypress="handleEnter(event)">
+            <button class="btn btn-success px-3" id="sendBtn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+          </div>
         </div>
 
         <div id="reviewSection" class="card mt-3 border-warning bg-warning bg-opacity-10 d-none">
@@ -305,6 +328,13 @@
             <label class="fw-bold small text-muted">DESCRIPTION</label>
             <textarea id="desc" class="form-control" rows="4" placeholder="Describe the issue in detail..." required></textarea>
           </div>
+          <div class="mb-3">
+            <label class="fw-bold small text-muted">ATTACHMENT <span class="text-muted fw-normal">(Optional, max 2MB)</span></label>
+            <div class="input-group">
+              <input type="file" id="ticketFileInput" class="form-control" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleTicketFile(event)">
+            </div>
+            <small id="ticketFileError" class="text-danger d-none">File too large! Max size is 2MB.</small>
+          </div>
           <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-2">Submit Ticket</button>
         </form>
       </div>
@@ -335,8 +365,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  // const API_URL = "https://script.google.com/macros/s/AKfycbz80vESYN-JrzvlkcfkDEtXjY_rc9p1IsTowYAzI6w1Wehfyh-Q9ihf_-I7sM__l44NYA/exec";
-  const API_URL = "https://script.google.com/macros/s/AKfycbzWTMycVuGlmdFNchDt8q1FFHY01G6_YUFLcBgrBmEnSTrazPpMticTNMZI3JaMQOfJ/exec"
+  const API_URL = "https://script.google.com/macros/s/AKfycbxVFHhr2OpD9vOaW4rMUm4kVQel4KgXvOOQcHk2p3MuKqkWT-W4L-8h8A2goqw5lUdY/exec"
   // 🎯 FIX: 'auth.js' wala data use kar rahe hain
   const userId = user.userId;
   document.getElementById('displayUserId').innerText = userId;
@@ -417,7 +446,7 @@
 
       document.getElementById('modalTicketId').innerText = "#" + t.id;
       document.getElementById('detailDate').innerText = t.fullCreated;
-      document.getElementById('detailDesc').innerText = t.desc;
+      document.getElementById('detailDesc').innerHTML = renderDescWithAttachment(t.desc);
       
       const badgeEl = document.getElementById('detailStatusBadge');
       badgeEl.innerText = t.status;
@@ -453,6 +482,22 @@
       new bootstrap.Modal(document.getElementById('ticketDetailModal')).show();
   }
 
+  function renderDescWithAttachment(desc) {
+    if (!desc) return '';
+    return desc.replace(/\[(IMAGE|FILE):([^\|]+)\|([^\]]+)\]/g, (match, type, url, name) => {
+      if (type === 'IMAGE') {
+        return `<br><a href="${url}" target="_blank">
+          <img src="${url}" style="max-width:180px; max-height:140px; border-radius:8px; margin-top:6px; border:1px solid #e2e8f0; cursor:pointer;" title="${name}">
+        </a>`;
+      } else {
+        const icon = getFileIcon(name);
+        return `<br><a href="${url}" target="_blank" class="chat-file-link" style="margin-top:6px;">
+          <i class="fas ${icon}"></i>${name}
+        </a>`;
+      }
+    }).replace(/\n/g, '<br>');
+  }
+
   function loadChat(logs) {
     const win = document.getElementById('chatWindow'); win.innerHTML = '';
     if (!logs) { win.innerHTML = '<div class="text-center mt-5 small text-muted">No conversation yet.</div>'; return; }
@@ -465,41 +510,128 @@
       if(m) { time=m[1]; chatUser=m[2]; msg=m[3]; }
 
       const isMe = chatUser.toLowerCase() === userId.toLowerCase();
+
+      // Detect file attachment links: [FILE:url|name] or [IMAGE:url|name]
+      let contentHtml = '';
+      const fileMatch = msg.match(/^\[(IMAGE|FILE):([^\|]+)\|([^\]]+)\](.*)$/);
+      if (fileMatch) {
+        const type = fileMatch[1];
+        const url = fileMatch[2];
+        const name = fileMatch[3];
+        const extra = fileMatch[4].trim();
+        if (type === 'IMAGE') {
+          contentHtml = `${extra ? `<span>${extra}</span><br>` : ''}<img src="${url}" class="chat-image" onclick="window.open('${url}','_blank')" title="${name}">`;
+        } else {
+          const icon = getFileIcon(name);
+          contentHtml = `${extra ? `<span>${extra}</span><br>` : ''}<a href="${url}" target="_blank" class="chat-file-link"><i class="fas ${icon}"></i>${name}</a>`;
+        }
+      } else {
+        contentHtml = `<span>${msg}</span>`;
+      }
       
       win.innerHTML += `
         <div class="chat-bubble ${isMe?'chat-right':'chat-left'}">
           <div class="chat-user text-${isMe?'success':'primary'}">${isMe ? 'You' : chatUser}</div>
-          <span>${msg}</span><div class="chat-meta">${time}</div>
+          ${contentHtml}<div class="chat-meta">${time}</div>
         </div>`;
     });
     setTimeout(() => win.scrollTop = win.scrollHeight, 100);
   }
 
+  let selectedFile = null; // for chat attachment
+  let ticketFileData = null; // for new ticket attachment
+
+  function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert("File too large! Maximum size is 2MB.");
+      event.target.value = '';
+      return;
+    }
+    selectedFile = file;
+    document.getElementById('filePreviewName').innerText = file.name;
+    document.getElementById('filePreviewSize').innerText = `(${(file.size/1024).toFixed(1)} KB)`;
+    document.getElementById('filePreviewBar').classList.remove('d-none');
+  }
+
+  function removeAttachment() {
+    selectedFile = null;
+    document.getElementById('fileInput').value = '';
+    document.getElementById('filePreviewBar').classList.add('d-none');
+  }
+
+  function handleTicketFile(event) {
+    const file = event.target.files[0];
+    const errEl = document.getElementById('ticketFileError');
+    if (!file) { ticketFileData = null; return; }
+    if (file.size > 2 * 1024 * 1024) {
+      errEl.classList.remove('d-none');
+      event.target.value = '';
+      ticketFileData = null;
+      return;
+    }
+    errEl.classList.add('d-none');
+    const reader = new FileReader();
+    reader.onload = (e) => { ticketFileData = { base64: e.target.result.split(',')[1], name: file.name, mimeType: file.type }; };
+    reader.readAsDataURL(file);
+  }
+
+  function getFileIcon(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'fa-image';
+    if (ext === 'pdf') return 'fa-file-pdf';
+    if (['doc','docx'].includes(ext)) return 'fa-file-word';
+    if (['xls','xlsx'].includes(ext)) return 'fa-file-excel';
+    return 'fa-file-alt';
+  }
+
   function sendMessage() {
     const msg = document.getElementById('chatMessage').value.trim();
-    if (!msg) return;
+    if (!msg && !selectedFile) return;
     
     const btn = document.getElementById('sendBtn');
-    btn.disabled = true; 
-    
-    // 🔒 TOKEN ATTACHED 🔒
-    fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'addUpdate', ticketId: currentTicketId, userId: userId, message: msg, token: securityToken })
-    })
-    .then(res => res.json())
-    .then(data => {
-      if (data.success) {
-        document.getElementById('chatMessage').value = '';
-        const win = document.getElementById('chatWindow');
-        const time = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-        win.innerHTML += `<div class="chat-bubble chat-right"><div class="chat-user text-success">You</div><span>${msg}</span><div class="chat-meta">${time}</div></div>`;
-        win.scrollTop = win.scrollHeight;
-        fetchTickets(); 
-      } else alert("Error: " + data.message);
-    })
-    .catch(err => alert("Connection Error"))
-    .finally(() => { btn.disabled = false; document.getElementById('chatMessage').focus(); });
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+
+    const doSend = (fileBase64, fileName, fileMime) => {
+      const payload = { action: 'addUpdate', ticketId: currentTicketId, userId: userId, message: msg, token: securityToken };
+      if (fileBase64) { payload.fileBase64 = fileBase64; payload.fileName = fileName; payload.fileMime = fileMime; }
+
+      fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          document.getElementById('chatMessage').value = '';
+          removeAttachment();
+          const win = document.getElementById('chatWindow');
+          const time = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+          const loggedMsg = data.fileTag || msg;
+          let contentHtml = '';
+          const fileMatch = loggedMsg.match(/^\[(IMAGE|FILE):([^\|]+)\|([^\]]+)\](.*)$/);
+          if (fileMatch) {
+            const type = fileMatch[1], url = fileMatch[2], name = fileMatch[3], extra = fileMatch[4].trim();
+            if (type === 'IMAGE') contentHtml = `${extra ? `<span>${extra}</span><br>` : ''}<img src="${url}" class="chat-image" onclick="window.open('${url}','_blank')">`;
+            else contentHtml = `${extra ? `<span>${extra}</span><br>` : ''}<a href="${url}" target="_blank" class="chat-file-link"><i class="fas ${getFileIcon(name)}"></i>${name}</a>`;
+          } else {
+            contentHtml = `<span>${loggedMsg}</span>`;
+          }
+          win.innerHTML += `<div class="chat-bubble chat-right"><div class="chat-user text-success">You</div>${contentHtml}<div class="chat-meta">${time}</div></div>`;
+          win.scrollTop = win.scrollHeight;
+          fetchTickets();
+        } else alert("Error: " + data.message);
+      })
+      .catch(() => alert("Connection Error"))
+      .finally(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i>'; document.getElementById('chatMessage').focus(); });
+    };
+
+    if (selectedFile) {
+      const reader = new FileReader();
+      reader.onload = (e) => { doSend(e.target.result.split(',')[1], selectedFile.name, selectedFile.type); };
+      reader.readAsDataURL(selectedFile);
+    } else {
+      doSend(null, null, null);
+    }
   }
 
   function handleEnter(e) { if(e.key === 'Enter') sendMessage(); }
@@ -542,24 +674,28 @@
     isSubmitting = true;
     const btn = document.getElementById('submitBtn'); 
     btn.disabled = true; btn.innerText = "Creating...";
-    
-    // 🔒 TOKEN ATTACHED 🔒
-    fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'createTicket',
-        userId: userId,
-        subject: document.getElementById('subject').value,
-        priority: document.getElementById('priority').value,
-        desc: document.getElementById('desc').value,
-        token: securityToken
-      })
-    })
+
+    const payload = {
+      action: 'createTicket',
+      userId: userId,
+      subject: document.getElementById('subject').value,
+      priority: document.getElementById('priority').value,
+      desc: document.getElementById('desc').value,
+      token: securityToken
+    };
+    if (ticketFileData) {
+      payload.fileBase64 = ticketFileData.base64;
+      payload.fileName = ticketFileData.name;
+      payload.fileMime = ticketFileData.mimeType;
+    }
+
+    fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) })
     .then(r => r.json())
     .then(d => {
       if(d.success) {
         bootstrap.Modal.getInstance(document.getElementById('newTicketModal')).hide();
         document.getElementById('createForm').reset();
+        ticketFileData = null;
         alert("Ticket Created!");
         fetchTickets();
       } else alert(d.message);
