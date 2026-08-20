@@ -189,50 +189,146 @@
     .p-med { background: #f59e0b; box-shadow: 0 0 0 2px #fef3c7; }
     .p-low { background: #10b981; box-shadow: 0 0 0 2px #d1fae5; }
 
-    /* --- CHAT MODERN --- */
-    /* --- FILE ATTACHMENT --- */
-    .attach-btn { background: none; border: none; color: #64748b; font-size: 1.2rem; padding: 0 8px; cursor: pointer; transition: color 0.2s; }
-    .attach-btn:hover { color: #4f46e5; }
-    .file-preview-bar { background: #f8fafc; border: 1px solid #e2e8f0; border-bottom: none; padding: 8px 12px; display: flex; align-items: center; gap: 10px; font-size: 0.82rem; border-radius: 6px 6px 0 0; }
-    .file-preview-bar .remove-file { cursor: pointer; color: #ef4444; margin-left: auto; }
-    .chat-image { max-width: 200px; max-height: 200px; border-radius: 8px; cursor: pointer; display: block; margin-top: 6px; }
-    .chat-file-link { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; border-radius: 8px; padding: 6px 12px; text-decoration: none; color: #334155; font-size: 0.82rem; margin-top: 6px; border: 1px solid #e2e8f0; }
-    .chat-file-link:hover { background: #e2e8f0; }
-    #fileInput { display: none; }
-      background: #f1f5f9;
-      border-radius: 12px;
-      height: 400px;
+    /* --- WHATSAPP-STYLE CHAT --- */
+    .chat-wa-header {
+      background: linear-gradient(135deg, #075e54, #128c7e);
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .chat-wa-header .wa-avatar {
+      width: 42px; height: 42px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1.1rem; flex-shrink: 0;
+    }
+    .chat-wa-header .wa-info h6 { margin: 0; font-weight: 600; font-size: 1rem; }
+    .chat-wa-header .wa-info small { opacity: 0.85; font-size: 0.75rem; }
+
+    .chat-desc-strip {
+      background: #f0f2f5;
+      padding: 10px 16px;
+      border-bottom: 1px solid #e9edef;
+    }
+    .chat-desc-strip .desc-label {
+      font-size: 0.7rem; text-transform: uppercase; font-weight: 600;
+      color: #667781; letter-spacing: 0.5px;
+    }
+    .chat-desc-strip .desc-text {
+      font-size: 0.88rem; color: #111b21; margin-top: 2px;
+    }
+
+    .chat-container {
+      background-color: #ece5dd;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9c0b6' fill-opacity='0.15'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      height: 450px;
       overflow-y: auto;
-      padding: 20px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 15px;
+      gap: 4px;
+      scroll-behavior: smooth;
+    }
+    .chat-container::-webkit-scrollbar { width: 6px; }
+    .chat-container::-webkit-scrollbar-track { background: transparent; }
+    .chat-container::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+
+    .chat-system-msg { text-align: center; margin: 8px 0; }
+    .chat-system-msg span {
+      background: rgba(252, 243, 207, 0.9);
+      color: #5f5225;
+      font-size: 0.75rem;
+      padding: 5px 14px;
+      border-radius: 8px;
+      display: inline-block;
+      max-width: 85%;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.06);
     }
 
     .chat-bubble {
-      max-width: 75%;
-      padding: 12px 16px;
-      border-radius: 18px;
-      font-size: 0.9rem;
-      line-height: 1.4;
+      max-width: 72%;
+      padding: 8px 12px 6px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.45;
       position: relative;
+      word-wrap: break-word;
+      margin-bottom: 2px;
     }
-
     .chat-left {
       align-self: flex-start;
-      background: white;
-      color: #334155;
-      border-bottom-left-radius: 4px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      background: #ffffff;
+      color: #111b21;
+      border-top-left-radius: 0;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.08);
     }
-
     .chat-right {
       align-self: flex-end;
-      background: var(--primary);
-      color: white;
-      border-bottom-right-radius: 4px;
-      box-shadow: 0 4px 6px -2px rgba(79, 70, 229, 0.2);
+      background: #d9fdd3;
+      color: #111b21;
+      border-top-right-radius: 0;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.08);
     }
+    .chat-left::before {
+      content: ''; position: absolute; top: 0; left: -8px;
+      border-width: 0 8px 8px 0; border-style: solid;
+      border-color: transparent #ffffff transparent transparent;
+    }
+    .chat-right::before {
+      content: ''; position: absolute; top: 0; right: -8px;
+      border-width: 0 0 8px 8px; border-style: solid;
+      border-color: transparent transparent transparent #d9fdd3;
+    }
+    .chat-sender { font-size: 0.75rem; font-weight: 600; margin-bottom: 2px; }
+    .chat-left .chat-sender { color: #06cf9c; }
+    .chat-right .chat-sender { color: #075e54; }
+    .chat-time {
+      font-size: 0.65rem; color: #667781; text-align: right;
+      margin-top: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 4px;
+    }
+    .chat-right .chat-time::after { content: '✓✓'; font-size: 0.7rem; color: #53bdeb; }
+
+    /* Chat input bar */
+    .chat-input-bar {
+      background: #f0f2f5; padding: 8px 12px;
+      display: flex; align-items: center; gap: 8px;
+      border-top: 1px solid #e9edef;
+    }
+    .chat-input-bar .form-control {
+      border-radius: 20px; border: none; padding: 10px 16px;
+      font-size: 0.88rem; background: white;
+    }
+    .chat-input-bar .form-control:focus { box-shadow: none; }
+    .chat-input-bar .btn-send {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #00a884; color: white; border: none;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; transition: background 0.2s; flex-shrink: 0;
+    }
+    .chat-input-bar .btn-send:hover { background: #008f72; }
+    .chat-input-bar .btn-send:disabled { background: #a0aec0; }
+    .chat-input-bar .attach-btn {
+      background: none; border: none; color: #54656f;
+      font-size: 1.3rem; padding: 4px; cursor: pointer; transition: color 0.2s;
+    }
+    .chat-input-bar .attach-btn:hover { color: #00a884; }
+    .chat-input-bar .status-select {
+      border: none; background: #e1e8ed; border-radius: 20px;
+      padding: 6px 12px; font-size: 0.8rem; font-weight: 600;
+      color: #075e54; cursor: pointer; max-width: 130px;
+    }
+    .chat-input-bar .status-select:focus { box-shadow: none; outline: none; }
+
+    /* File attachment elements */
+    .file-preview-bar { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 12px; display: flex; align-items: center; gap: 10px; font-size: 0.82rem; }
+    .file-preview-bar .remove-file { cursor: pointer; color: #ef4444; margin-left: auto; }
+    .chat-image { max-width: 200px; max-height: 200px; border-radius: 8px; cursor: pointer; display: block; margin-top: 6px; }
+    .chat-file-link { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.05); border-radius: 8px; padding: 6px 12px; text-decoration: none; color: #334155; font-size: 0.82rem; margin-top: 6px; border: 1px solid rgba(0,0,0,0.08); }
+    .chat-file-link:hover { background: rgba(0,0,0,0.08); }
+    #fileInput { display: none; }
   </style>
 </head>
 <body>
@@ -425,53 +521,54 @@
 
 <div class="modal fade" id="adminModal" tabindex="-1" data-bs-backdrop="static">
   <div class="modal-dialog modal-lg modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg">
-      <div class="modal-header border-0 pb-0">
-        <div>
-          <h5 class="modal-title fw-bold">Ticket #<span id="modalId"></span></h5>
-          <small class="text-muted">Manage user request</small>
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 12px; overflow: hidden;">
+      
+      <!-- WhatsApp Header -->
+      <div class="chat-wa-header">
+        <div class="wa-avatar" id="chatAvatar">A</div>
+        <div class="wa-info flex-grow-1">
+          <h6>Ticket #<span id="modalId"></span></h6>
+          <small><span id="modalUser">User</span> · <span id="modalPriority">Medium</span> · <span id="modalStatusDisplay">New</span></small>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body">
-        
-        <div class="bg-light rounded p-3 mb-3 d-flex justify-content-between align-items-center">
-          <div><small class="text-muted d-block">Requested By</small><span class="fw-bold" id="modalUser">User</span></div>
-          <div><small class="text-muted d-block">Priority</small><span id="modalPriority">High</span></div>
-          <div><small class="text-muted d-block">Status</small><span id="modalStatusDisplay">New</span></div>
-        </div>
 
-        <div class="mb-4">
-          <label class="small text-muted fw-bold">DESCRIPTION</label>
-          <p class="text-dark bg-white p-3 rounded border" id="modalDesc" style="font-size: 0.95rem;"></p>
-        </div>
-
-        <h6 class="fw-bold mb-3">Conversation History</h6>
-        <div id="chatWindow" class="chat-container mb-3"></div>
-
-        <div id="filePreviewBar" class="file-preview-bar d-none">
-          <i class="fas fa-paperclip text-primary"></i>
-          <span id="filePreviewName" class="text-truncate" style="max-width: 220px;"></span>
-          <span id="filePreviewSize" class="text-muted"></span>
-          <span class="remove-file" onclick="removeAttachment()" title="Remove"><i class="fas fa-times-circle"></i></span>
-        </div>
-        <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleFileSelect(event)">
-        <div class="d-flex gap-2">
-          <select id="updateStatus" class="form-select w-auto fw-bold text-primary">
-            <option value="New">New</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Pending">Pending</option>
-            <option value="Resolved">Resolved</option>
-            <option value="Closed">Closed</option>
-          </select>
-          <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Attach file (max 2MB)">
-            <i class="fas fa-paperclip"></i>
-          </button>
-          <input type="text" id="adminMsg" class="form-control" placeholder="Type a reply..." onkeypress="handleEnter(event)">
-          <button class="btn btn-primary px-4" id="sendBtn" onclick="sendUpdate()">Send</button>
-        </div>
-
+      <!-- Description Strip -->
+      <div class="chat-desc-strip">
+        <div class="desc-label">Subject / Description</div>
+        <div class="desc-text" id="modalDesc"></div>
       </div>
+
+      <!-- Chat Window -->
+      <div id="chatWindow" class="chat-container"></div>
+
+      <!-- File Preview -->
+      <div id="filePreviewBar" class="file-preview-bar d-none">
+        <i class="fas fa-paperclip text-primary"></i>
+        <span id="filePreviewName" class="text-truncate" style="max-width: 220px;"></span>
+        <span id="filePreviewSize" class="text-muted"></span>
+        <span class="remove-file" onclick="removeAttachment()" title="Remove"><i class="fas fa-times-circle"></i></span>
+      </div>
+      <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleFileSelect(event)">
+
+      <!-- WhatsApp Input Bar -->
+      <div class="chat-input-bar">
+        <select id="updateStatus" class="form-select status-select">
+          <option value="New">New</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Pending">Pending</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Closed">Closed</option>
+        </select>
+        <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Attach file (max 2MB)">
+          <i class="fas fa-paperclip"></i>
+        </button>
+        <input type="text" id="adminMsg" class="form-control" placeholder="Type a message..." onkeypress="handleEnter(event)">
+        <button class="btn-send" id="sendBtn" onclick="sendUpdate()">
+          <i class="fas fa-paper-plane"></i>
+        </button>
+      </div>
+
     </div>
   </div>
 </div>
@@ -538,8 +635,14 @@
 <script>
 
   const API_URL = "https://script.google.com/macros/s/AKfycbxVFHhr2OpD9vOaW4rMUm4kVQel4KgXvOOQcHk2p3MuKqkWT-W4L-8h8A2goqw5lUdY/exec"  
-  // https://script.google.com/macros/s/AKfycbxVFHhr2OpD9vOaW4rMUm4kVQel4KgXvOOQcHk2p3MuKqkWT-W4L-8h8A2goqw5lUdY/exec          
-  // 🎯 FIX: 'auth.js' wala data use kar rahe hain
+                          
+  // XSS Protection Utility
+  function escapeHtml(text) {
+    if (!text) return '';
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+    return String(text).replace(/[&<>"']/g, m => map[m]);
+  }
+
   const userId = user.userId;
   const role = user.role;
   if(role !== 'Admin') window.location.href = 'index.html';
@@ -691,6 +794,7 @@
 
     document.getElementById('modalId').innerText = t.id;
     document.getElementById('modalUser').innerText = t.user;
+    document.getElementById('chatAvatar').innerText = (t.user || 'U').charAt(0).toUpperCase();
     document.getElementById('modalPriority').innerHTML = getPriorityDot(t.priority) + " " + t.priority;
     document.getElementById('modalStatusDisplay').innerHTML = getStatusBadge(t.status);
     document.getElementById('modalDesc').innerHTML = renderDescWithAttachment(t.desc);
@@ -719,11 +823,26 @@
 
   function loadChat(logs, user) {
     const win = document.getElementById('chatWindow'); win.innerHTML = '';
-    if(!logs) { win.innerHTML = '<div class="text-center mt-5 small text-muted">No discussion yet.</div>'; return; }
+    
+    // Add WhatsApp-style Date Separator at the top
+    const t = fullData.find(x => x.id === currentTicketId);
+    if (t && t.fullCreated) {
+      const dateOnly = t.fullCreated.split(',')[0] || t.fullCreated;
+      win.innerHTML += `<div class="chat-system-msg" style="margin-top: 12px; margin-bottom: 12px;"><span style="background: rgba(225, 218, 208, 0.9); color: #54656f; font-weight: 500;">${escapeHtml(dateOnly)}</span></div>`;
+    }
+
+    if(!logs) { win.innerHTML += '<div class="text-center mt-5 small text-muted"><i class="far fa-comment-dots" style="font-size:2rem;display:block;margin-bottom:8px;opacity:0.3;"></i>No conversation yet</div>'; return; }
 
     const pattern = /^\[(.*?)\] \[(.*?)\]: (.*)$/;
     logs.split('\n').forEach(line => {
       if(!line.trim()) return;
+
+      // System messages (status changes, etc.)
+      if(line.trim().startsWith('[System]')) {
+        win.innerHTML += `<div class="chat-system-msg"><span><i class="fas fa-shield-alt me-1"></i>${escapeHtml(line.replace('[System]: ', ''))}</span></div>`;
+        return;
+      }
+
       const m = line.match(pattern);
       let time="", u="", msg=line;
       if(m) { time=m[1]; u=m[2]; msg=m[3]; }
@@ -734,25 +853,22 @@
       let contentHtml = '';
       const fileMatch = msg.match(/^\[(IMAGE|FILE):([^\|]+)\|([^\]]+)\](.*)$/);
       if (fileMatch) {
-        const type = fileMatch[1];
-        const url = fileMatch[2];
-        const name = fileMatch[3];
-        const extra = fileMatch[4].trim();
+        const type = fileMatch[1], url = fileMatch[2], name = fileMatch[3], extra = fileMatch[4].trim();
         if (type === 'IMAGE') {
-          contentHtml = `${extra ? `<span>${extra}</span><br>` : ''}<img src="${url}" class="chat-image" onclick="window.open('${url}','_blank')" title="${name}">`;
+          contentHtml = `${extra ? `<span>${escapeHtml(extra)}</span><br>` : ''}<img src="${url}" class="chat-image" onclick="window.open('${url}','_blank')" title="${escapeHtml(name)}">`;
         } else {
           const icon = getFileIcon(name);
-          contentHtml = `${extra ? `<span>${extra}</span><br>` : ''}<a href="${url}" target="_blank" class="chat-file-link"><i class="fas ${icon}"></i>${name}</a>`;
+          contentHtml = `${extra ? `<span>${escapeHtml(extra)}</span><br>` : ''}<a href="${url}" target="_blank" class="chat-file-link"><i class="fas ${icon}"></i>${escapeHtml(name)}</a>`;
         }
       } else {
-        contentHtml = `<span>${msg}</span>`;
+        contentHtml = `<span>${escapeHtml(msg)}</span>`;
       }
 
       win.innerHTML += `
         <div class="chat-bubble ${isMe?'chat-right':'chat-left'}">
-          ${!isMe ? `<div style="font-size:0.7rem; font-weight:700; color:#4f46e5; margin-bottom:2px;">${u}</div>` : ''}
+          <div class="chat-sender">${isMe ? 'You (Admin)' : escapeHtml(u)}</div>
           ${contentHtml}
-          <div style="font-size:0.65rem; opacity:0.6; text-align:right; margin-top:4px;">${time}</div>
+          <div class="chat-time">${time}</div>
         </div>`;
     });
     setTimeout(() => win.scrollTop = win.scrollHeight, 100);
@@ -821,7 +937,7 @@
           document.getElementById('modalStatusDisplay').innerHTML = getStatusBadge(st); 
           loadChat(t.logs, t.user);
         } else { alert("Error: " + d.message); }
-      }).finally(() => { btn.disabled=false; btn.innerHTML="Send"; });
+      }).finally(() => { btn.disabled=false; btn.innerHTML='<i class="fas fa-paper-plane"></i>'; });
     };
 
     if (selectedFile) {
