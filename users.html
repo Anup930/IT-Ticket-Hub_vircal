@@ -72,9 +72,35 @@
     </div>
 
     <div class="content-card">
-      <div class="d-flex justify-content-between mb-3">
-        <input type="text" id="searchUser" class="form-control w-25" placeholder="Search by Name or EMP ID..." onkeyup="handleSearch()">
-        <button class="btn btn-light border" onclick="fetchUsers()"><i class="fas fa-sync-alt"></i></button>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <input type="text" id="searchUser" class="form-control" style="width: 220px;" placeholder="Search Name/EMP ID..." onkeyup="handleSearch()">
+          
+          <div class="d-flex gap-2 align-items-center bg-light px-2 py-1 rounded border text-nowrap">
+            <span class="small fw-bold text-muted">Role:</span>
+            <div class="form-check form-check-inline mb-0 me-1">
+              <input class="form-check-input" type="checkbox" id="chkAdmin" onchange="handleSearch()">
+              <label class="form-check-label small" for="chkAdmin">Admin</label>
+            </div>
+            <div class="form-check form-check-inline mb-0 me-0">
+              <input class="form-check-input" type="checkbox" id="chkUser" onchange="handleSearch()">
+              <label class="form-check-label small" for="chkUser">User</label>
+            </div>
+          </div>
+          
+          <div class="d-flex gap-2 align-items-center bg-light px-2 py-1 rounded border text-nowrap">
+            <span class="small fw-bold text-muted">Status:</span>
+            <div class="form-check form-check-inline mb-0 me-1">
+              <input class="form-check-input" type="checkbox" id="chkActive" onchange="handleSearch()">
+              <label class="form-check-label small" for="chkActive">Active</label>
+            </div>
+            <div class="form-check form-check-inline mb-0 me-0">
+              <input class="form-check-input" type="checkbox" id="chkInactive" onchange="handleSearch()">
+              <label class="form-check-label small" for="chkInactive">Inactive</label>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-light border ms-2" onclick="fetchUsers()"><i class="fas fa-sync-alt"></i></button>
       </div>
 
       <div class="table-responsive">
@@ -194,7 +220,10 @@
             </div>
             <div class="col-6">
                 <label class="small text-muted fw-bold">Role</label>
-                <div><span class="badge bg-secondary" id="editUserRole">-</span></div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="badge bg-secondary" id="editUserRole">-</span>
+                  <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.75rem;" onclick="toggleUserRole()"><i class="fas fa-exchange-alt"></i> Change</button>
+                </div>
             </div>
         </div>
         
@@ -370,15 +399,32 @@
 
   function renderTable() {
     const search = document.getElementById('searchUser').value.toLowerCase();
+    
+    // Checkbox filters
+    const chkAdmin = document.getElementById('chkAdmin')?.checked;
+    const chkUser = document.getElementById('chkUser')?.checked;
+    const chkActive = document.getElementById('chkActive')?.checked;
+    const chkInactive = document.getElementById('chkInactive')?.checked;
+
     const tbody = document.getElementById('userTableBody');
     tbody.innerHTML = '';
 
     // 1. Filter Data
-    const filtered = allUsers.filter(u => 
-      (u.userId && u.userId.toLowerCase().includes(search)) || 
-      (u.empId && u.empId.toString().toLowerCase().includes(search)) ||
-      (u.email && u.email.toLowerCase().includes(search))
-    );
+    const filtered = allUsers.filter(u => {
+      const matchSearch = (u.userId && u.userId.toLowerCase().includes(search)) || 
+                          (u.empId && u.empId.toString().toLowerCase().includes(search)) ||
+                          (u.email && u.email.toLowerCase().includes(search));
+      
+      let matchRole = true;
+      if (chkAdmin && !chkUser) matchRole = u.role === 'Admin';
+      else if (!chkAdmin && chkUser) matchRole = u.role === 'User';
+
+      let matchStatus = true;
+      if (chkActive && !chkInactive) matchStatus = u.status === 'Active';
+      else if (!chkActive && chkInactive) matchStatus = u.status !== 'Active';
+
+      return matchSearch && matchRole && matchStatus;
+    });
 
     // 2. Pagination Logic
     const totalRows = filtered.length;
@@ -476,6 +522,28 @@
       }
     })
     .finally(() => { btn.disabled = false; btn.innerText = "Save"; });
+  }
+
+  function toggleUserRole() {
+    const currentRole = document.getElementById('editUserRole').innerText;
+    const newRole = currentRole === 'Admin' ? 'User' : 'Admin';
+    if(!confirm(`Are you sure you want to change ${currentUserToEdit}'s role to ${newRole}?`)) return;
+
+    fetch(API_URL, { 
+      method: 'POST', 
+      body: JSON.stringify({ action: 'manageUser', type: 'role', userId: currentUserToEdit, newRole: newRole, token: securityToken })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if(data.success) {
+        document.getElementById('editUserRole').innerText = newRole;
+        fetchUsers();
+        alert("Role updated successfully!");
+      } else {
+        alert("Error: " + data.message);
+      }
+    })
+    .catch(err => alert("Connection Error"));
   }
 
   document.getElementById('addUserForm').addEventListener('submit', function(e) {
