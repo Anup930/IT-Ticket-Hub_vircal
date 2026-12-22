@@ -3,495 +3,1704 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - IT Ticket Hub</title>
-  
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <title>IT Ticket Hub — Access Portal</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  
+  <script src="config.js"></script>
+
   <style>
     :root {
-      --primary-color: #6366f1; /* Indigo */
-      --secondary-color: #a855f7; /* Purple */
-      --glass-bg: rgba(255, 255, 255, 0.1);
-      --glass-border: rgba(255, 255, 255, 0.2);
-      --text-color: #ffffff;
-      --input-bg: rgba(255, 255, 255, 0.05);
+      --bg-void: #03050c;
+      --bg-deep: #070c1a;
+      --panel-bg: rgba(9, 14, 30, 0.72);
+      --panel-border: rgba(148, 163, 184, 0.16);
+      --cyan: #22d3ee;
+      --indigo: #6366f1;
+      --violet: #a855f7;
+      --emerald: #10b981;
+      --crimson: #f43f5e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --mx: 50%;
+      --my: 50%;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body {
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg-void);
+      color: var(--text-main);
       font-family: 'Inter', sans-serif;
-      height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
-      background: #0f172a; /* Dark Slate */
-      position: relative;
+      padding: 28px 20px;
+      background:
+        radial-gradient(ellipse 80% 55% at 18% 15%, rgba(99, 102, 241, 0.22), transparent 60%),
+        radial-gradient(ellipse 70% 55% at 85% 82%, rgba(34, 211, 238, 0.18), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 55% 45%, rgba(168, 85, 247, 0.10), transparent 65%),
+        var(--bg-void);
     }
 
-    /* --- Animated Background blobs --- */
-    .blob {
-      position: absolute;
-      filter: blur(80px);
+    /* Interactive Canvas Layer */
+    #neuralCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       z-index: 0;
-      opacity: 0.6;
-      animation: float 10s infinite ease-in-out alternate;
-    }
-    .blob-1 { top: -10%; left: -10%; width: 500px; height: 500px; background: var(--primary-color); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
-    .blob-2 { bottom: -10%; right: -10%; width: 400px; height: 400px; background: var(--secondary-color); border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; animation-delay: -5s; }
-
-    @keyframes float {
-      0% { transform: translate(0, 0) rotate(0deg); }
-      100% { transform: translate(30px, 50px) rotate(10deg); }
+      pointer-events: none;
     }
 
-    /* --- Glass Card --- */
-    .login-wrapper {
+    /* Perspective Cyber Horizon Grid */
+    .cyber-grid-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 44vh;
+      overflow: hidden;
+      z-index: 1;
+      pointer-events: none;
+      mask-image: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 55%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 55%, transparent 100%);
+    }
+    .cyber-grid {
+      position: absolute;
+      inset: -40% -25% -20%;
+      background-image:
+        linear-gradient(to right, rgba(34, 211, 238, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.15) 1px, transparent 1px);
+      background-size: 58px 58px;
+      transform: perspective(520px) rotateX(68deg);
+      transform-origin: center top;
+      animation: gridScroll 14s linear infinite;
+    }
+    @keyframes gridScroll {
+      0% { background-position: 0 0, 0 0; }
+      100% { background-position: 0 0, 0 58px; }
+    }
+
+    /* Boot Scanline Sweep */
+    .boot-scanline {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--cyan) 30%, #ffffff 50%, var(--violet) 70%, transparent 100%);
+      box-shadow: 0 0 24px 4px rgba(34, 211, 238, 0.65);
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0;
+      animation: bootSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+    @keyframes bootSweep {
+      0% { top: -2%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 0.9; }
+      100% { top: 102%; opacity: 0; }
+    }
+
+    /* Subtle Film Noise + Vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle at center, transparent 48%, rgba(2, 4, 10, 0.72) 100%);
+    }
+
+    /* Main Split Stage */
+    .portal-shell {
       position: relative;
       z-index: 10;
       width: 100%;
-      max-width: 400px;
-      padding: 20px;
+      max-width: 1140px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+      transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.7s ease, filter 0.7s ease;
+    }
+    .portal-shell.portal-warp {
+      transform: scale(1.06);
+      opacity: 0.15;
+      filter: blur(8px);
     }
 
-    .glass-card {
-      background: var(--glass-bg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      border-radius: 24px;
-      padding: 40px 30px;
-      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-      color: var(--text-color);
-      animation: fadeInUp 0.8s ease-out;
+    /* ==========================================
+       LEFT STAGE: COMMAND SHOWCASE
+       ========================================== */
+    .hero-stage {
+      position: relative;
+      padding: 12px 0;
     }
 
-    .brand-header {
-      text-align: center;
-      margin-bottom: 30px;
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 24px;
+      backdrop-filter: blur(12px);
+      animation: fadeSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+    }
+    .status-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+      animation: beaconPulse 2s ease-in-out infinite;
+    }
+    @keyframes beaconPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.55; }
     }
 
-    .brand-header h3 {
-      font-weight: 700;
-      font-size: 1.8rem;
-      letter-spacing: -0.5px;
-      margin-bottom: 5px;
-    }
-    .brand-header p {
-      font-size: 0.9rem;
-      opacity: 0.7;
-      font-weight: 300;
-    }
-
-    /* --- Modern Inputs --- */
-    .input-group {
+    .hero-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
       margin-bottom: 20px;
-      position: relative;
+      animation: fadeSlideUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
     }
 
-    .input-group label {
-      display: block;
-      font-size: 0.85rem;
+    .prism-logo {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .prism-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      border: 1.5px solid transparent;
+      background:
+        linear-gradient(var(--bg-deep), var(--bg-deep)) padding-box,
+        conic-gradient(from 0deg, var(--cyan), var(--indigo), var(--violet), var(--cyan)) border-box;
+      animation: spinSlow 8s linear infinite;
+      box-shadow: 0 0 30px rgba(99, 102, 241, 0.35);
+    }
+    .prism-logo i {
+      position: relative;
+      z-index: 2;
+      font-size: 1.55rem;
+      background: linear-gradient(135deg, #ffffff 0%, var(--cyan) 55%, var(--violet) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .hero-brand-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .hero-brand-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    .hero-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2.35rem, 4.4vw, 3.85rem);
+      line-height: 1.04;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      margin-bottom: 18px;
+      animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+    }
+    .hero-title .gradient-text {
+      background: linear-gradient(100deg, #22d3ee 0%, #818cf8 38%, #c084fc 68%, #22d3ee 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: textShimmer 5.5s linear infinite;
+    }
+    @keyframes textShimmer {
+      to { background-position: 220% center; }
+    }
+
+    .hero-copy {
+      max-width: 480px;
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+      animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+    }
+
+    /* Floating Telemetry HUD Modules */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      max-width: 490px;
+      animation: fadeSlideUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+    }
+
+    .hud-chip {
+      position: relative;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(12, 19, 38, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+      animation: floatGentle 6s ease-in-out infinite;
+    }
+    .hud-chip:nth-child(2) { animation-delay: -1.5s; }
+    .hud-chip:nth-child(3) { animation-delay: -3s; }
+    .hud-chip:nth-child(4) { animation-delay: -4.5s; }
+    .hud-chip:hover {
+      border-color: rgba(34, 211, 238, 0.45);
+      transform: translateY(-3px);
+    }
+    .hud-chip::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(34, 211, 238, 0.08) 50%, transparent 70%);
+      transform: translateX(-100%);
+      animation: chipSweep 6.5s ease-in-out infinite;
+    }
+    .hud-chip:nth-child(2)::before { animation-delay: 1.4s; }
+    .hud-chip:nth-child(3)::before { animation-delay: 2.8s; }
+    .hud-chip:nth-child(4)::before { animation-delay: 4.2s; }
+
+    @keyframes chipSweep {
+      0%, 70% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .hud-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 6px;
+    }
+    .hud-label i { color: var(--cyan); font-size: 0.72rem; }
+    .hud-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .signal-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 26px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      animation: fadeSlideUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
+    }
+    .equalizer {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 14px;
+    }
+    .equalizer span {
+      width: 3px;
+      border-radius: 2px;
+      background: linear-gradient(to top, var(--indigo), var(--cyan));
+      animation: eqBounce 1.1s ease-in-out infinite;
+    }
+    .equalizer span:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .equalizer span:nth-child(2) { height: 12px; animation-delay: 0.2s; }
+    .equalizer span:nth-child(3) { height: 8px; animation-delay: 0.4s; }
+    .equalizer span:nth-child(4) { height: 14px; animation-delay: 0.15s; }
+    .equalizer span:nth-child(5) { height: 5px; animation-delay: 0.35s; }
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* ==========================================
+       RIGHT STAGE: 3D HOLOGRAPHIC VAULT CARD
+       ========================================== */
+    .vault-perspective {
+      position: relative;
+      perspective: 1200px;
+      display: flex;
+      justify-content: center;
+      animation: vaultEnter 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+    }
+
+    @keyframes vaultEnter {
+      from { opacity: 0; transform: translateY(34px) rotateX(10deg) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) rotateX(0) scale(1); }
+    }
+
+    /* Orbit Rings Behind Card */
+    .orbital-aura {
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    .orbit {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px dashed rgba(34, 211, 238, 0.16);
+      animation: spinSlow 28s linear infinite;
+    }
+    .orbit::after {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 18px 4px rgba(34, 211, 238, 0.8);
+    }
+    .orbit.orbit-2 {
+      inset: 42px;
+      border-style: solid;
+      border-color: rgba(168, 85, 247, 0.12);
+      animation: spinReverse 20s linear infinite;
+    }
+    .orbit.orbit-2::after {
+      background: var(--violet);
+      box-shadow: 0 0 16px 4px rgba(168, 85, 247, 0.75);
+      top: auto;
+      bottom: -4px;
+    }
+    @keyframes spinReverse {
+      to { transform: rotate(-360deg); }
+    }
+
+    /* Card Wrapper with Rotating Conic Laser Border */
+    .vault-frame {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      border-radius: 28px;
+      padding: 1.5px;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.35s ease;
+      background: linear-gradient(145deg, rgba(34, 211, 238, 0.45), rgba(99, 102, 241, 0.25), rgba(168, 85, 247, 0.4));
+      box-shadow:
+        0 30px 90px -20px rgba(0, 0, 0, 0.88),
+        0 0 60px -15px rgba(99, 102, 241, 0.35);
+    }
+    .vault-frame::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      padding: 1.5px;
+      background: conic-gradient(
+        from var(--border-angle, 0deg),
+        transparent 0deg,
+        transparent 220deg,
+        rgba(34, 211, 238, 0.95) 280deg,
+        rgba(168, 85, 247, 0.95) 330deg,
+        transparent 360deg
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      animation: borderRotate 4.5s linear infinite;
+    }
+    @property --border-angle {
+      syntax: '<angle>';
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @keyframes borderRotate {
+      to { --border-angle: 360deg; }
+    }
+
+    .vault-frame.error-flash {
+      animation: vaultShake 0.48s cubic-bezier(.36,.07,.19,.97);
+      box-shadow: 0 30px 90px -20px rgba(0,0,0,0.88), 0 0 55px -5px rgba(244, 63, 94, 0.55);
+    }
+    .vault-frame.success-flash {
+      box-shadow: 0 30px 90px -20px rgba(0,0,0,0.88), 0 0 80px 0 rgba(16, 185, 129, 0.65);
+    }
+    @keyframes vaultShake {
+      10%, 90% { transform: translateX(-4px); }
+      20%, 80% { transform: translateX(6px); }
+      30%, 50%, 70% { transform: translateX(-7px); }
+      40%, 60% { transform: translateX(7px); }
+    }
+
+    .vault-card {
+      position: relative;
+      border-radius: 26.5px;
+      padding: 36px 32px 30px;
+      background:
+        radial-gradient(360px circle at var(--mx) var(--my), rgba(34, 211, 238, 0.14), transparent 55%),
+        linear-gradient(165deg, rgba(11, 17, 36, 0.92) 0%, rgba(6, 10, 22, 0.94) 100%);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      overflow: hidden;
+    }
+
+    /* Corner HUD Reticles */
+    .reticle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: rgba(34, 211, 238, 0.55);
+      border-style: solid;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+    .reticle.tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; border-top-left-radius: 4px; }
+    .reticle.tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; border-top-right-radius: 4px; }
+    .reticle.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; border-bottom-left-radius: 4px; }
+    .reticle.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+    .vault-frame:focus-within .reticle {
+      border-color: var(--cyan);
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Portal Header */
+    .portal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .portal-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    .portal-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .clock-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.24);
+      padding: 6px 10px;
+      border-radius: 10px;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    /* Inputs */
+    .field-group { margin-bottom: 18px; }
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #cbd5e1;
       margin-bottom: 8px;
-      font-weight: 500;
-      color: rgba(255,255,255,0.8);
+      font-family: 'JetBrains Mono', monospace;
     }
+    .caps-badge {
+      display: none;
+      font-size: 0.65rem;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 2px 7px;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+    }
+    .caps-badge.show { display: inline-flex; align-items: center; gap: 4px; }
 
-    .input-wrapper {
+    .input-shell {
       position: relative;
+      display: flex;
+      align-items: center;
     }
-
-    .input-wrapper i {
+    .input-shell .field-icon {
       position: absolute;
       left: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: rgba(255,255,255,0.5);
-      font-size: 1rem;
-      transition: color 0.3s;
+      color: var(--text-dim);
+      font-size: 0.95rem;
+      transition: color 0.25s, transform 0.25s;
+      pointer-events: none;
     }
-
     .form-control {
       width: 100%;
-      padding: 14px 14px 14px 45px; /* Left padding for icon */
-      background: var(--input-bg);
-      border: 1px solid transparent;
-      border-radius: 12px;
-      color: white;
-      font-size: 1rem;
-      outline: none;
-      transition: all 0.3s ease;
+      padding: 13px 44px 13px 44px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      color: #f8fafc;
+      font-size: 0.96rem;
       font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
     }
-
+    .form-control::placeholder { color: #475569; }
     .form-control:focus {
-      background: rgba(255,255,255,0.1);
-      border-color: var(--primary-color);
-      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+      background: rgba(15, 23, 42, 0.95);
+      border-color: rgba(34, 211, 238, 0.7);
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.12), 0 0 24px -8px rgba(34, 211, 238, 0.5);
+    }
+    .input-shell:focus-within .field-icon {
+      color: var(--cyan);
+      transform: scale(1.08);
     }
 
-    .form-control:focus + i {
-      color: var(--primary-color);
+    .focus-rail {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--indigo), var(--cyan), var(--violet));
+      border-radius: 999px;
+      transform: translateX(-50%);
+      transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
     }
+    .input-shell:focus-within .focus-rail { width: calc(100% - 20px); }
 
-    /* --- Button --- */
-    .btn-login {
-      width: 100%;
-      padding: 14px;
-      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    .toggle-pass {
+      position: absolute;
+      right: 12px;
+      background: none;
       border: none;
-      border-radius: 12px;
-      color: white;
-      font-size: 1rem;
-      font-weight: 600;
+      color: var(--text-dim);
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
-      margin-top: 10px;
+      padding: 6px;
+      border-radius: 8px;
+      transition: color 0.2s, background 0.2s;
+      font-size: 0.95rem;
     }
+    .toggle-pass:hover { color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
 
-    .btn-login:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 20px -10px var(--primary-color);
-    }
-
-    .btn-login:active {
-      transform: translateY(0);
-    }
-
-    .btn-login:disabled {
-      opacity: 0.7;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    /* --- Links --- */
+    /* Extra action links */
     .extra-links {
       display: flex;
       justify-content: space-between;
-      margin-top: -10px;
-      margin-bottom: 15px;
+      align-items: center;
+      margin: -4px 0 20px;
+      gap: 10px;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      padding: 2px 0;
+      transition: color 0.2s;
+    }
+    .link-btn i { margin-right: 5px; }
+    .link-btn:hover { color: var(--cyan); }
+    .link-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 4px; }
+
+    /* Plasma Primary CTA */
+    .btn-portal {
+      position: relative;
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 14px;
+      color: #ffffff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      overflow: hidden;
+      background: linear-gradient(120deg, #4f46e5 0%, #0891b2 50%, #7c3aed 100%);
+      background-size: 200% 100%;
+      box-shadow: 0 14px 30px -10px rgba(34, 211, 238, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.25s ease, background-position 0.5s ease;
+    }
+    .btn-portal::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%);
+      transform: translateX(-120%);
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-portal:hover:not(:disabled) {
+      background-position: 100% 0;
+      transform: translateY(-2px);
+      box-shadow: 0 18px 36px -10px rgba(99, 102, 241, 0.65), 0 0 28px -8px rgba(34, 211, 238, 0.6);
+    }
+    .btn-portal:hover:not(:disabled)::before { transform: translateX(120%); }
+    .btn-portal:active:not(:disabled) { transform: translateY(0); }
+    .btn-portal:disabled { opacity: 0.8; cursor: not-allowed; }
+    .btn-portal .btn-content {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-portal .btn-arrow { transition: transform 0.25s; }
+    .btn-portal:hover:not(:disabled) .btn-arrow { transform: translateX(4px); }
+
+    /* Scanning laser progress bar while authenticating */
+    .scan-progress {
+      position: relative;
+      height: 3px;
+      margin-top: 14px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .scan-progress.active { opacity: 1; }
+    .scan-progress::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 42%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--violet), transparent);
+      animation: laserSlide 1s ease-in-out infinite;
+    }
+    @keyframes laserSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
     }
 
-    .link-text {
-        color: rgba(255,255,255,0.6);
-        font-size: 0.85rem;
-        text-decoration: none;
-        transition: 0.2s;
-        cursor: pointer;
-    }
-    .link-text:hover { color: white; text-decoration: underline; }
-
-    /* --- Modal Styles --- */
-    .modal-overlay {
-        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-        background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
-        z-index: 100; display: none; justify-content: center; align-items: center;
-        opacity: 0; transition: opacity 0.3s;
-    }
-    .modal-overlay.active { display: flex; opacity: 1; }
-    
-    .modal-content {
-        background: #1e293b; 
-        border: 1px solid rgba(255,255,255,0.1);
-        padding: 30px; border-radius: 20px; width: 90%; max-width: 350px;
-        text-align: center; color: white;
-        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-        transform: scale(0.9); transition: transform 0.3s;
-    }
-    .modal-overlay.active .modal-content { transform: scale(1); }
-
-    .modal-close {
-        position: absolute; top: 15px; right: 15px; color: rgba(255,255,255,0.5);
-        cursor: pointer; font-size: 1.2rem;
-    }
-
-    /* --- Messages --- */
     #msg {
-      min-height: 24px;
-      font-size: 0.9rem;
-      margin-top: 15px;
+      min-height: 22px;
+      font-size: 0.86rem;
+      margin-top: 12px;
       text-align: center;
       font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    .text-danger { color: #ff6b6b; }
-    .text-success { color: #51cf66; }
+    .text-danger { color: #fb7185; }
+    .text-success { color: #34d399; }
 
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(20px); }
+    /* Register Footer */
+    .register-footer {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .register-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      color: #c7d2fe;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.8rem;
+      transition: all 0.25s;
+    }
+    .register-pill:hover {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: rgba(34, 211, 238, 0.55);
+      color: #ffffff;
+      transform: translateX(2px);
+    }
+
+    /* Full-Card Access Granted Overlay */
+    .access-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(16, 185, 129, 0.24), rgba(5, 10, 22, 0.96) 72%);
+      backdrop-filter: blur(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .access-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .check-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 2px solid var(--emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 40px rgba(16, 185, 129, 0.55);
+      animation: ringPop 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      margin-bottom: 18px;
+    }
+    .check-ring svg { width: 42px; height: 42px; }
+    .check-path {
+      stroke: var(--emerald);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 50;
+      stroke-dashoffset: 50;
+    }
+    .access-overlay.active .check-path {
+      animation: drawCheck 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+    }
+    @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+    @keyframes ringPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .access-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+      text-transform: uppercase;
+    }
+    .access-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 18, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 100;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .modal-overlay.active { display: flex; opacity: 1; }
+
+    .modal-content {
+      position: relative;
+      width: 100%;
+      max-width: 410px;
+      padding: 32px 28px;
+      border-radius: 24px;
+      background: linear-gradient(165deg, rgba(14, 21, 44, 0.96), rgba(7, 11, 24, 0.97));
+      border: 1px solid rgba(34, 211, 238, 0.26);
+      color: var(--text-main);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8), 0 0 40px -10px rgba(99, 102, 241, 0.4);
+      transform: translateY(16px) scale(0.95);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      text-align: center;
+    }
+    .modal-overlay.active .modal-content { transform: translateY(0) scale(1); }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: all 0.2s;
+    }
+    .modal-close:hover { color: #ffffff; border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.16); }
+
+    .modal-icon-orb {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(34, 211, 238, 0.18));
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      color: var(--cyan);
+    }
+    .modal-heading {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .modal-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+    .modal-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+    .modal-feedback {
+      min-height: 20px;
+      margin-top: 12px;
+      font-size: 0.83rem;
+      font-weight: 500;
+    }
+    .modal-switch-link {
+      margin-top: 14px;
+    }
+
+    .d-none { display: none !important; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(22px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .portal-shell {
+        grid-template-columns: 1fr;
+        max-width: 460px;
+        gap: 28px;
+      }
+      .hero-stage { text-align: center; }
+      .hero-brand { justify-content: center; }
+      .hero-copy { margin-left: auto; margin-right: auto; font-size: 0.94rem; }
+      .telemetry-grid { display: none; }
+      .signal-bar { justify-content: center; margin-top: 14px; }
+      .orbital-aura { width: 380px; height: 380px; }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 18px 12px; }
+      .vault-card { padding: 28px 20px 24px; }
+      .portal-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .register-footer { flex-direction: column; align-items: center; text-align: center; }
+      .orbital-aura { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .cyber-grid { animation: none; }
+      .boot-scanline { display: none; }
     }
   </style>
 </head>
 <body>
 
-  <div class="blob blob-1"></div>
-  <div class="blob blob-2"></div>
+  <canvas id="neuralCanvas" aria-hidden="true"></canvas>
+  <div class="cyber-grid-wrap" aria-hidden="true"><div class="cyber-grid"></div></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="boot-scanline" aria-hidden="true"></div>
 
-  <div class="login-wrapper">
-    <div class="glass-card">
-      <div class="brand-header">
-        <div style="font-size: 3rem; margin-bottom: 10px;">
-          <i class="fa-solid fa-layer-group" style="background: -webkit-linear-gradient(45deg, #6366f1, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"></i>
-        </div>
-        <h3>IT Ticket Hub</h3>
-        <p>Welcome back! Please login to continue.</p>
+  <main class="portal-shell" id="portalShell">
+
+    <!-- LEFT: Command Center Showcase -->
+    <section class="hero-stage" aria-label="Platform Overview">
+      <div class="brand-pill">
+        <span class="status-pulse"></span>
+        <span>Command Portal · v2.0</span>
       </div>
 
-      <form id="loginForm">
-        
-        <div class="input-group">
-          <label for="userid">User ID / Email / Name / Phone Number</label>
-          <div class="input-wrapper">
-            <input type="text" id="userid" class="form-control" placeholder="Enter your ID" required autocomplete="off">
-            <i class="fa-regular fa-user"></i>
+      <div class="hero-brand">
+        <div class="prism-logo" aria-hidden="true">
+          <div class="prism-ring"></div>
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div>
+          <div class="hero-brand-name">IT Ticket Hub</div>
+          <div class="hero-brand-sub">NEXT-GEN SUPPORT WORKSPACE</div>
+        </div>
+      </div>
+
+      <h1 class="hero-title">
+        Resolve Faster.<br>
+        <span class="gradient-text">Command Every Ticket.</span>
+      </h1>
+
+      <p class="hero-copy">
+        Your unified IT operations portal with live conversation threads, instant attachment routing, escalation tracking, and real-time analytics.
+      </p>
+
+      <div class="telemetry-grid">
+        <div class="hud-chip">
+          <div class="hud-label"><i class="fa-solid fa-shield-halved"></i> Auth Layer</div>
+          <div class="hud-value">Signed HMAC Sessions</div>
+        </div>
+        <div class="hud-chip">
+          <div class="hud-label"><i class="fa-solid fa-lock"></i> Credentials</div>
+          <div class="hud-value">Salted SHA-256 Vault</div>
+        </div>
+        <div class="hud-chip">
+          <div class="hud-label"><i class="fa-solid fa-bolt"></i> Escalation</div>
+          <div class="hud-value">Instant Email &amp; Bot</div>
+        </div>
+        <div class="hud-chip">
+          <div class="hud-label"><i class="fa-solid fa-comments"></i> Ticket Chat</div>
+          <div class="hud-value">Timeline &amp; Drive Files</div>
+        </div>
+      </div>
+
+      <div class="signal-bar">
+        <span class="equalizer" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+        <span>PORTAL READY · ENCRYPTED CHANNEL</span>
+      </div>
+    </section>
+
+    <!-- RIGHT: Interactive 3D Vault Card -->
+    <section class="vault-perspective" aria-label="Sign In Form">
+      <div class="orbital-aura" aria-hidden="true">
+        <div class="orbit"></div>
+        <div class="orbit orbit-2"></div>
+      </div>
+
+      <div class="vault-frame" id="vaultFrame">
+        <div class="vault-card" id="vaultCard">
+          <span class="reticle tl" aria-hidden="true"></span>
+          <span class="reticle tr" aria-hidden="true"></span>
+          <span class="reticle bl" aria-hidden="true"></span>
+          <span class="reticle br" aria-hidden="true"></span>
+
+          <div class="portal-header">
+            <div>
+              <h2 class="portal-title">Portal Sign In</h2>
+              <p class="portal-subtitle">Enter your workspace credentials</p>
+            </div>
+            <div class="clock-badge" id="liveClock">--:--:--</div>
+          </div>
+
+          <form id="loginForm" novalidate>
+            <div class="field-group">
+              <label class="field-label" for="userid">
+                <span>User ID / Email / Emp ID / Phone</span>
+              </label>
+              <div class="input-shell">
+                <i class="fa-regular fa-user field-icon" aria-hidden="true"></i>
+                <input type="text" id="userid" class="form-control" placeholder="e.g. EMP102 or you@company.com" required autocomplete="username">
+                <span class="focus-rail" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="password">
+                <span>Password</span>
+                <span class="caps-badge" id="capsIndicator"><i class="fa-solid fa-triangle-exclamation"></i> CAPS ON</span>
+              </label>
+              <div class="input-shell">
+                <i class="fa-solid fa-lock field-icon" aria-hidden="true"></i>
+                <input type="password" id="password" class="form-control" placeholder="••••••••••••" required autocomplete="current-password">
+                <button type="button" class="toggle-pass" id="toggleLoginPass" aria-label="Show password" data-target="password">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+                <span class="focus-rail" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <div class="extra-links">
+              <button type="button" class="link-btn" onclick="openChangePassModal()">
+                <i class="fa-solid fa-key me-1"></i> Change Password
+              </button>
+              <button type="button" class="link-btn" onclick="openForgotModal()">
+                Forgot Password?
+              </button>
+            </div>
+
+            <button type="submit" id="loginBtn" class="btn-portal">
+              <span class="btn-content">
+                <span id="loginBtnText">Authenticate</span>
+                <i class="fa-solid fa-arrow-right btn-arrow" id="loginBtnIcon" aria-hidden="true"></i>
+              </span>
+            </button>
+
+            <div class="scan-progress" id="scanProgress" aria-hidden="true"></div>
+            <div id="msg" role="alert" aria-live="polite"></div>
+          </form>
+
+          <div class="register-footer">
+            <span>New employee?</span>
+            <a href="register.html" class="register-pill">
+              Request Access <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7rem;"></i>
+            </a>
+          </div>
+
+          <!-- Access Granted Morph Overlay -->
+          <div class="access-overlay" id="accessOverlay" aria-live="polite">
+            <div class="check-ring">
+              <svg viewBox="0 0 52 52" aria-hidden="true">
+                <path class="check-path" d="M14 27 L22 35 L38 18" />
+              </svg>
+            </div>
+            <div class="access-title">Access Granted</div>
+            <div class="access-sub" id="accessSub">Launching workspace...</div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="input-group">
-          <label for="password">Password</label>
-          <div class="input-wrapper">
-            <input type="password" id="password" class="form-control" placeholder="••••••••" required>
-            <i class="fa-solid fa-lock"></i>
-          </div>
+  </main>
+
+  <!-- 2-Step Forgot Password Modal -->
+  <div class="modal-overlay" id="forgotModal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+    <div class="modal-content">
+      <button type="button" class="modal-close" aria-label="Close modal" onclick="closeModal('forgotModal')">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="modal-icon-orb" aria-hidden="true">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <h3 class="modal-heading" id="forgotTitle">Reset Password</h3>
+
+      <form id="forgotStep1" novalidate>
+        <p class="modal-desc">
+          Enter your User ID or Email. We'll send a 15-minute verification code without changing your current password.
+        </p>
+        <div class="input-shell" style="margin-bottom: 16px;">
+          <i class="fa-regular fa-envelope field-icon" aria-hidden="true"></i>
+          <input type="text" id="forgotInput" class="form-control" placeholder="User ID or Email" autocomplete="username">
+          <span class="focus-rail" aria-hidden="true"></span>
         </div>
-
-        <div class="extra-links">
-            <a class="link-text" onclick="openChangePassModal()">Change Password?</a>
-            <a class="link-text" onclick="openForgotModal()">Forgot Password?</a>
-        </div>
-
-        <button type="submit" id="loginBtn" class="btn-login">
-          <span>Login</span>
+        <button type="submit" id="resetBtn" class="btn-portal">
+          <span class="btn-content">Send Reset Code</span>
         </button>
-
-        <div id="msg"></div>
+        <div class="modal-switch-link">
+          <button type="button" class="link-btn" onclick="showForgotStep2()">Already have a code?</button>
+        </div>
       </form>
+
+      <form id="forgotStep2" class="d-none" novalidate>
+        <p class="modal-desc">
+          Enter the 8-character code from your email and choose a strong new password (min 8 chars).
+        </p>
+        <div class="modal-stack">
+          <div class="input-shell">
+            <i class="fa-regular fa-user field-icon" aria-hidden="true"></i>
+            <input type="text" id="resetUser" class="form-control" placeholder="User ID or Email" autocomplete="username">
+            <span class="focus-rail" aria-hidden="true"></span>
+          </div>
+          <div class="input-shell">
+            <i class="fa-solid fa-hashtag field-icon" aria-hidden="true"></i>
+            <input type="text" id="resetCode" class="form-control" placeholder="Verification Code" autocomplete="one-time-code">
+            <span class="focus-rail" aria-hidden="true"></span>
+          </div>
+          <div class="input-shell">
+            <i class="fa-solid fa-key field-icon" aria-hidden="true"></i>
+            <input type="password" id="resetNewPass" class="form-control" placeholder="New Password (min 8 chars)" autocomplete="new-password">
+            <button type="button" class="toggle-pass" aria-label="Show password" data-target="resetNewPass">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+            <span class="focus-rail" aria-hidden="true"></span>
+          </div>
+          <div class="input-shell">
+            <i class="fa-solid fa-check-double field-icon" aria-hidden="true"></i>
+            <input type="password" id="resetConfirmPass" class="form-control" placeholder="Confirm New Password" autocomplete="new-password">
+            <span class="focus-rail" aria-hidden="true"></span>
+          </div>
+        </div>
+        <button type="submit" id="confirmResetBtn" class="btn-portal" style="margin-top: 16px;">
+          <span class="btn-content">Reset Password</span>
+        </button>
+        <div class="modal-switch-link">
+          <button type="button" class="link-btn" onclick="showForgotStep1()">Request a new code</button>
+        </div>
+      </form>
+
+      <div id="forgotMsg" class="modal-feedback" role="alert" aria-live="polite"></div>
     </div>
   </div>
 
-  <div class="modal-overlay" id="forgotModal">
-      <div class="modal-content">
-          <i class="fa-solid fa-xmark modal-close" onclick="closeModal('forgotModal')"></i>
-          <div style="font-size: 2.5rem; color: #a855f7; margin-bottom: 15px;">
-              <i class="fa-solid fa-envelope"></i>
-          </div>
-          <h3 style="margin-bottom: 10px;">Forgot Password</h3>
-          <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 20px;">
-              Enter your User ID or Email. We will send a temporary password.
-          </p>
-          
-          <div class="input-wrapper mb-3" style="margin-bottom: 20px; text-align: left;">
-            <input type="text" id="forgotInput" class="form-control" placeholder="User ID or Email">
-            <i class="fa-solid fa-user"></i>
-          </div>
-
-          <button id="resetBtn" class="btn-login" onclick="requestForgot()">Send New Password</button>
-          <div id="forgotMsg" style="margin-top: 10px; font-size: 0.85rem;"></div>
+  <!-- Change Password Modal -->
+  <div class="modal-overlay" id="changePassModal" role="dialog" aria-modal="true" aria-labelledby="changeTitle">
+    <div class="modal-content">
+      <button type="button" class="modal-close" aria-label="Close modal" onclick="closeModal('changePassModal')">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="modal-icon-orb" aria-hidden="true">
+        <i class="fa-solid fa-key"></i>
       </div>
-  </div>
+      <h3 class="modal-heading" id="changeTitle">Change Password</h3>
+      <p class="modal-desc">Update your credentials directly (minimum 8 characters).</p>
 
-  <div class="modal-overlay" id="changePassModal">
-      <div class="modal-content" style="max-width: 400px;">
-          <i class="fa-solid fa-xmark modal-close" onclick="closeModal('changePassModal')"></i>
-          <h3 style="margin-bottom: 20px; color: #6366f1;">Change Password</h3>
-          
-          <div style="text-align: left; display: flex; flex-direction: column; gap: 15px;">
-              <div class="input-wrapper">
-                <input type="text" id="cpUser" class="form-control" placeholder="User ID / Email">
-                <i class="fa-solid fa-user"></i>
-              </div>
-              <div class="input-wrapper">
-                <input type="password" id="cpOld" class="form-control" placeholder="Current Password">
-                <i class="fa-solid fa-lock"></i>
-              </div>
-              <div class="input-wrapper">
-                <input type="password" id="cpNew" class="form-control" placeholder="New Password">
-                <i class="fa-solid fa-key"></i>
-              </div>
-              <div class="input-wrapper">
-                <input type="password" id="cpConfirm" class="form-control" placeholder="Confirm New Password">
-                <i class="fa-solid fa-check-double"></i>
-              </div>
+      <form id="changePassForm" novalidate>
+        <div class="modal-stack">
+          <div class="input-shell">
+            <i class="fa-regular fa-user field-icon" aria-hidden="true"></i>
+            <input type="text" id="cpUser" class="form-control" placeholder="User ID / Email" autocomplete="username">
+            <span class="focus-rail" aria-hidden="true"></span>
           </div>
+          <div class="input-shell">
+            <i class="fa-solid fa-lock field-icon" aria-hidden="true"></i>
+            <input type="password" id="cpOld" class="form-control" placeholder="Current Password" autocomplete="current-password">
+            <button type="button" class="toggle-pass" aria-label="Show password" data-target="cpOld">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+            <span class="focus-rail" aria-hidden="true"></span>
+          </div>
+          <div class="input-shell">
+            <i class="fa-solid fa-key field-icon" aria-hidden="true"></i>
+            <input type="password" id="cpNew" class="form-control" placeholder="New Password (min 8 chars)" autocomplete="new-password">
+            <button type="button" class="toggle-pass" aria-label="Show password" data-target="cpNew">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+            <span class="focus-rail" aria-hidden="true"></span>
+          </div>
+          <div class="input-shell">
+            <i class="fa-solid fa-check-double field-icon" aria-hidden="true"></i>
+            <input type="password" id="cpConfirm" class="form-control" placeholder="Confirm New Password" autocomplete="new-password">
+            <span class="focus-rail" aria-hidden="true"></span>
+          </div>
+        </div>
 
-          <button id="changeBtn" class="btn-login" style="margin-top: 20px;" onclick="submitChangePass()">Update Password</button>
-          <div id="changeMsg" style="margin-top: 10px; font-size: 0.85rem;"></div>
-      </div>
+        <button type="submit" id="changeBtn" class="btn-portal" style="margin-top: 18px;">
+          <span class="btn-content">Update Password</span>
+        </button>
+      </form>
+
+      <div id="changeMsg" class="modal-feedback" role="alert" aria-live="polite"></div>
+    </div>
   </div>
 
   <script>
-    // *** PASTE YOUR DEPLOYED URL HERE ***
-    // const API_URL = "https://script.google.com/macros/s/AKfycbz80vESYN-JrzvlkcfkDEtXjY_rc9p1IsTowYAzI6w1Wehfyh-Q9ihf_-I7sM__l44NYA/exec";
-    const API_URL = "https://script.google.com/macros/s/AKfycbxVFHhr2OpD9vOaW4rMUm4kVQel4KgXvOOQcHk2p3MuKqkWT-W4L-8h8A2goqw5lUdY/exec"
-    // --- 🔒 CLEAR OLD TOKENS ON PAGE LOAD 🔒 ---
     sessionStorage.clear();
-    localStorage.removeItem("erp_security_token");
+    localStorage.removeItem('erp_security_token');
 
-    // --- LOGIN LOGIC ---
-    document.getElementById('loginForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      
-      const btn = document.getElementById('loginBtn');
-      const msg = document.getElementById('msg');
-      const originalBtnContent = btn.innerHTML; 
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Verifying...';
-      btn.disabled = true;
-      msg.textContent = ''; 
+    // --- Live Telemetry Clock ---
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('liveClock').textContent = `${hh}:${mm}:${ss}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
 
-      const payload = {
-        action: 'login',
-        id: document.getElementById('userid').value,
-        password: document.getElementById('password').value
-      };
+    // --- Interactive Neural Constellation Canvas ---
+    (function initNeuralCanvas() {
+      const canvas = document.getElementById('neuralCanvas');
+      if (!canvas || !canvas.getContext) return;
+      const ctx = canvas.getContext('2d');
 
-      fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) })
-      .then(res => res.json())
-      .then(data => {
-        if(data.success) {
-          msg.className = "text-success";
-          msg.textContent = "Login Successful! Redirecting...";
-          
-          // 🔒 SAVE TOKEN FOR SECURE API CALLS 🔒
-          localStorage.setItem("erp_security_token", data.token); 
-          
-          // Save user object in sessionStorage (For auth.js logic)
-          const userData = {
-             userId: data.userId,
-             role: data.role
-          };
-          sessionStorage.setItem("user", JSON.stringify(userData));
-          
-          setTimeout(() => {
-            if(data.role === 'Admin') window.location.href = 'admin.html';
-            else window.location.href = 'user.html';
-          }, 800);
-        } else {
-          msg.className = "text-danger";
-          msg.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> ' + data.message;
-          btn.innerHTML = originalBtnContent;
-          btn.disabled = false;
+      let width = 0, height = 0, dpr = 1, particles = [];
+      const mouse = { x: -9999, y: -9999, active: false };
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const targetCount = Math.min(72, Math.max(26, Math.floor((width * height) / 18000)));
+        particles = [];
+        for (let i = 0; i < targetCount; i++) {
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.48,
+            vy: (Math.random() - 0.5) * 0.48,
+            r: Math.random() * 1.9 + 0.9,
+            hue: i % 3 === 0 ? '34, 211, 238' : (i % 3 === 1 ? '129, 140, 248' : '192, 132, 252')
+          });
         }
-      })
-      .catch(err => {
-        msg.className = "text-danger";
-        msg.textContent = "Server Connection Error";
-        btn.innerHTML = originalBtnContent;
-        btn.disabled = false;
+      }
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('mousemove', e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+      });
+      window.addEventListener('mouseleave', () => {
+        mouse.active = false;
+      });
+
+      function drawFrame() {
+        ctx.clearRect(0, 0, width, height);
+        const linkDist = width < 700 ? 105 : 145;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!prefersReducedMotion) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 0 || p.x > width) p.vx *= -1;
+            if (p.y < 0 || p.y > height) p.vy *= -1;
+
+            if (mouse.active) {
+              const dx = p.x - mouse.x;
+              const dy = p.y - mouse.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 0 && dist < 130) {
+                const force = (130 - dist) / 130;
+                p.x += (dx / dist) * force * 1.8;
+                p.y += (dy / dist) * force * 1.8;
+              }
+            }
+          }
+
+          // Connect nearby nodes
+          for (let j = i + 1; j < particles.length; j++) {
+            const q = particles[j];
+            const dist = Math.hypot(p.x - q.x, p.y - q.y);
+            if (dist < linkDist) {
+              const alpha = (1 - dist / linkDist) * 0.24;
+              ctx.strokeStyle = `rgba(99, 102, 241, ${alpha})`;
+              ctx.lineWidth = 0.9;
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.stroke();
+            }
+          }
+
+          // Connect cursor beam
+          if (mouse.active) {
+            const mDist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+            if (mDist < 175) {
+              const alpha = (1 - mDist / 175) * 0.42;
+              ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.stroke();
+            }
+          }
+
+          ctx.fillStyle = `rgba(${p.hue}, 0.85)`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (!prefersReducedMotion) requestAnimationFrame(drawFrame);
+      }
+
+      resize();
+      drawFrame();
+    })();
+
+    // --- 3D Vault Card Tilt & Cursor Spotlight ---
+    (function initCardTilt() {
+      if (prefersReducedMotion) return;
+      const frame = document.getElementById('vaultFrame');
+      const card = document.getElementById('vaultCard');
+      if (!frame || !card) return;
+
+      frame.addEventListener('mousemove', e => {
+        if (window.innerWidth < 960) return;
+        const rect = frame.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rx = ((y / rect.height) - 0.5) * -9;
+        const ry = ((x / rect.width) - 0.5) * 9;
+        frame.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        card.style.setProperty('--mx', `${x}px`);
+        card.style.setProperty('--my', `${y}px`);
+      });
+
+      frame.addEventListener('mouseleave', () => {
+        frame.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        card.style.setProperty('--mx', '50%');
+        card.style.setProperty('--my', '50%');
+      });
+    })();
+
+    // --- Show / Hide Password Toggles ---
+    document.querySelectorAll('.toggle-pass').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        const icon = btn.querySelector('i');
+        if (icon) icon.className = isHidden ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
       });
     });
 
-    // --- MODAL UTILS ---
+    // --- Caps Lock Detector ---
+    const loginPassInput = document.getElementById('password');
+    const capsBadge = document.getElementById('capsIndicator');
+    ['keydown', 'keyup'].forEach(evt => {
+      loginPassInput.addEventListener(evt, e => {
+        if (e.getModifierState) {
+          capsBadge.classList.toggle('show', e.getModifierState('CapsLock'));
+        }
+      });
+    });
+    loginPassInput.addEventListener('blur', () => capsBadge.classList.remove('show'));
+
+    // --- XSS-safe message helper ---
+    function setMsg(el, className, text, iconClass) {
+      el.className = className;
+      el.textContent = '';
+      if (iconClass) {
+        const icon = document.createElement('i');
+        icon.className = iconClass;
+        el.appendChild(icon);
+      }
+      if (text) {
+        el.appendChild(document.createTextNode(text));
+      }
+    }
+
+    function setBtnState(btn, disabled, label) {
+      btn.disabled = disabled;
+      const span = btn.querySelector('.btn-content');
+      if (span) {
+        span.textContent = '';
+        if (disabled) {
+          const spin = document.createElement('i');
+          spin.className = 'fa-solid fa-circle-notch fa-spin';
+          span.appendChild(spin);
+        }
+        span.appendChild(document.createTextNode(label));
+      }
+    }
+
+    function triggerCardError() {
+      const frame = document.getElementById('vaultFrame');
+      frame.classList.remove('error-flash');
+      void frame.offsetWidth;
+      frame.classList.add('error-flash');
+      setTimeout(() => frame.classList.remove('error-flash'), 650);
+    }
+
+    // --- Login Submit ---
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const id = document.getElementById('userid').value.trim();
+      const password = document.getElementById('password').value;
+      const msg = document.getElementById('msg');
+      const btn = document.getElementById('loginBtn');
+      const btnText = document.getElementById('loginBtnText');
+      const btnIcon = document.getElementById('loginBtnIcon');
+      const scanBar = document.getElementById('scanProgress');
+      const frame = document.getElementById('vaultFrame');
+
+      if (!id || !password) {
+        setMsg(msg, 'text-danger', 'Please enter both ID and password.', 'fa-solid fa-circle-exclamation');
+        triggerCardError();
+        return;
+      }
+
+      btn.disabled = true;
+      btnText.textContent = 'Verifying Identity...';
+      btnIcon.className = 'fa-solid fa-circle-notch fa-spin';
+      scanBar.classList.add('active');
+      msg.textContent = '';
+
+      apiRequest({ action: 'login', id: id, password: password }, false)
+        .then(data => {
+          if (data && data.success) {
+            localStorage.setItem('erp_security_token', data.token);
+            sessionStorage.setItem('user', JSON.stringify({
+              userId: data.userId,
+              role: data.role
+            }));
+            scanBar.classList.remove('active');
+            frame.classList.add('success-flash');
+            document.getElementById('accessSub').textContent =
+              data.role === 'Admin' ? 'Opening Admin Command Center...' : `Welcome, ${data.userId}...`;
+            document.getElementById('accessOverlay').classList.add('active');
+
+            setTimeout(() => {
+              document.getElementById('portalShell').classList.add('portal-warp');
+            }, 650);
+            setTimeout(() => {
+              window.location.href = data.role === 'Admin' ? 'admin.html' : 'user.html';
+            }, 1150);
+          } else {
+            scanBar.classList.remove('active');
+            setMsg(msg, 'text-danger', (data && data.message) || 'Invalid Credentials', 'fa-solid fa-circle-exclamation');
+            triggerCardError();
+            btn.disabled = false;
+            btnText.textContent = 'Authenticate';
+            btnIcon.className = 'fa-solid fa-arrow-right btn-arrow';
+          }
+        })
+        .catch(() => {
+          scanBar.classList.remove('active');
+          setMsg(msg, 'text-danger', 'Server Connection Error', 'fa-solid fa-circle-exclamation');
+          triggerCardError();
+          btn.disabled = false;
+          btnText.textContent = 'Authenticate';
+          btnIcon.className = 'fa-solid fa-arrow-right btn-arrow';
+        });
+    });
+
+    // --- Modal Logic ---
+    function showForgotStep1() {
+      document.getElementById('forgotStep1').classList.remove('d-none');
+      document.getElementById('forgotStep2').classList.add('d-none');
+      document.getElementById('forgotMsg').textContent = '';
+    }
+
+    function showForgotStep2() {
+      const prefill = document.getElementById('forgotInput').value.trim();
+      if (prefill && !document.getElementById('resetUser').value.trim()) {
+        document.getElementById('resetUser').value = prefill;
+      }
+      document.getElementById('forgotStep1').classList.add('d-none');
+      document.getElementById('forgotStep2').classList.remove('d-none');
+    }
+
     function openForgotModal() {
-        document.getElementById('forgotModal').classList.add('active');
-        document.getElementById('forgotMsg').textContent = '';
-        document.getElementById('forgotInput').value = '';
+      document.getElementById('forgotModal').classList.add('active');
+      document.getElementById('forgotInput').value = '';
+      ['resetUser', 'resetCode', 'resetNewPass', 'resetConfirmPass'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      showForgotStep1();
+      setTimeout(() => document.getElementById('forgotInput').focus(), 120);
     }
 
     function openChangePassModal() {
-        document.getElementById('changePassModal').classList.add('active');
-        document.getElementById('changeMsg').textContent = '';
-        // Clear inputs
-        ['cpUser','cpOld','cpNew','cpConfirm'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('changePassModal').classList.add('active');
+      document.getElementById('changeMsg').textContent = '';
+      ['cpUser', 'cpOld', 'cpNew', 'cpConfirm'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      setTimeout(() => document.getElementById('cpUser').focus(), 120);
     }
 
     function closeModal(id) {
-        document.getElementById(id).classList.remove('active');
+      document.getElementById(id).classList.remove('active');
     }
 
-    // Close on click outside
-    window.onclick = function(event) {
-        if (event.target.classList.contains('modal-overlay')) {
-            event.target.classList.remove('active');
-        }
-    }
+    window.addEventListener('click', event => {
+      if (event.target.classList.contains('modal-overlay')) {
+        event.target.classList.remove('active');
+      }
+    });
 
-    // --- 1. FORGOT PASSWORD (EMAIL TEMP PASS) ---
-    function requestForgot() {
-        const input = document.getElementById('forgotInput').value;
-        const msg = document.getElementById('forgotMsg');
-        const btn = document.getElementById('resetBtn');
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+      }
+    });
 
-        if(!input) {
-            msg.className = "text-danger";
-            msg.textContent = "Please enter User ID or Email";
-            return;
-        }
+    // --- 2-Step Forgot Password Submit ---
+    document.getElementById('forgotStep1').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const input = document.getElementById('forgotInput').value.trim();
+      const msg = document.getElementById('forgotMsg');
+      const btn = document.getElementById('resetBtn');
 
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Sending...';
-        msg.textContent = "";
+      if (!input) {
+        setMsg(msg, 'modal-feedback text-danger', 'Please enter User ID or Email');
+        return;
+      }
 
-        // No token needed for forgot password (action bypasses token check in backend)
-        fetch(API_URL, { 
-            method: 'POST', 
-            body: JSON.stringify({ action: 'forgotPassword', userId: input }) 
-        })
-        .then(res => res.json())
+      setBtnState(btn, true, 'Sending...');
+      msg.textContent = '';
+
+      apiRequest({ action: 'forgotPassword', userId: input }, false)
         .then(data => {
-            if(data.success) {
-                msg.className = "text-success";
-                msg.textContent = data.message;
-                setTimeout(() => closeModal('forgotModal'), 3000); 
-            } else {
-                msg.className = "text-danger";
-                msg.textContent = data.message;
-            }
+          if (data && data.success) {
+            setMsg(msg, 'modal-feedback text-success', data.message);
+            showForgotStep2();
+          } else {
+            setMsg(msg, 'modal-feedback text-danger', (data && data.message) || 'Could not process request.');
+          }
+        })
+        .catch(() => {
+          setMsg(msg, 'modal-feedback text-danger', 'Server Connection Error');
         })
         .finally(() => {
-            btn.disabled = false;
-            btn.innerHTML = "Send New Password";
+          setBtnState(btn, false, 'Send Reset Code');
         });
-    }
+    });
 
-    // --- 2. CHANGE PASSWORD (MANUAL UPDATE) ---
-    function submitChangePass() {
-        const user = document.getElementById('cpUser').value;
-        const oldPass = document.getElementById('cpOld').value;
-        const newPass = document.getElementById('cpNew').value;
-        const confirmPass = document.getElementById('cpConfirm').value;
-        const msg = document.getElementById('changeMsg');
-        const btn = document.getElementById('changeBtn');
+    document.getElementById('forgotStep2').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const userId = document.getElementById('resetUser').value.trim();
+      const code = document.getElementById('resetCode').value.trim();
+      const newPass = document.getElementById('resetNewPass').value;
+      const confirmPass = document.getElementById('resetConfirmPass').value;
+      const msg = document.getElementById('forgotMsg');
+      const btn = document.getElementById('confirmResetBtn');
 
-        // Validation
-        if(!user || !oldPass || !newPass || !confirmPass) {
-            msg.className = "text-danger"; msg.textContent = "All fields are required"; return;
-        }
-        if(newPass !== confirmPass) {
-            msg.className = "text-danger"; msg.textContent = "New passwords do not match"; return;
-        }
+      if (!userId || !code || !newPass || !confirmPass) {
+        setMsg(msg, 'modal-feedback text-danger', 'All fields are required');
+        return;
+      }
+      if (newPass.length < 8) {
+        setMsg(msg, 'modal-feedback text-danger', 'New password must be at least 8 characters');
+        return;
+      }
+      if (newPass !== confirmPass) {
+        setMsg(msg, 'modal-feedback text-danger', 'New passwords do not match');
+        return;
+      }
 
-        btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Updating...';
-        msg.textContent = "";
+      setBtnState(btn, true, 'Resetting...');
+      msg.textContent = '';
 
-        // No token needed for manual change password from login screen
-        fetch(API_URL, { 
-            method: 'POST', 
-            body: JSON.stringify({ 
-                action: 'changePassword', 
-                userId: user, 
-                oldPassword: oldPass, 
-                newPassword: newPass 
-            }) 
-        })
-        .then(res => res.json())
+      apiRequest({
+        action: 'confirmPasswordReset',
+        userId: userId,
+        resetCode: code,
+        newPassword: newPass
+      }, false)
         .then(data => {
-            if(data.success) {
-                msg.className = "text-success";
-                msg.textContent = data.message;
-                setTimeout(() => closeModal('changePassModal'), 2000); 
-            } else {
-                msg.className = "text-danger";
-                msg.textContent = data.message;
-            }
+          if (data && data.success) {
+            setMsg(msg, 'modal-feedback text-success', data.message);
+            setTimeout(() => closeModal('forgotModal'), 2000);
+          } else {
+            setMsg(msg, 'modal-feedback text-danger', (data && data.message) || 'Invalid or expired reset code.');
+          }
+        })
+        .catch(() => {
+          setMsg(msg, 'modal-feedback text-danger', 'Server Connection Error');
         })
         .finally(() => {
-            btn.disabled = false;
-            btn.innerHTML = "Update Password";
+          setBtnState(btn, false, 'Reset Password');
         });
-    }
+    });
+
+    // --- Change Password Submit ---
+    document.getElementById('changePassForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const userVal = document.getElementById('cpUser').value.trim();
+      const oldPass = document.getElementById('cpOld').value;
+      const newPass = document.getElementById('cpNew').value;
+      const confirmPass = document.getElementById('cpConfirm').value;
+      const msg = document.getElementById('changeMsg');
+      const btn = document.getElementById('changeBtn');
+
+      if (!userVal || !oldPass || !newPass || !confirmPass) {
+        setMsg(msg, 'modal-feedback text-danger', 'All fields are required');
+        return;
+      }
+      if (newPass.length < 8) {
+        setMsg(msg, 'modal-feedback text-danger', 'New password must be at least 8 characters');
+        return;
+      }
+      if (newPass !== confirmPass) {
+        setMsg(msg, 'modal-feedback text-danger', 'New passwords do not match');
+        return;
+      }
+
+      setBtnState(btn, true, 'Updating...');
+      msg.textContent = '';
+
+      apiRequest({
+        action: 'changePassword',
+        userId: userVal,
+        oldPassword: oldPass,
+        newPassword: newPass
+      }, false)
+        .then(data => {
+          if (data && data.success) {
+            setMsg(msg, 'modal-feedback text-success', data.message);
+            setTimeout(() => closeModal('changePassModal'), 2000);
+          } else {
+            setMsg(msg, 'modal-feedback text-danger', (data && data.message) || 'Could not update password.');
+          }
+        })
+        .catch(() => {
+          setMsg(msg, 'modal-feedback text-danger', 'Server Connection Error');
+        })
+        .finally(() => {
+          setBtnState(btn, false, 'Update Password');
+        });
+    });
   </script>
 </body>
 </html>

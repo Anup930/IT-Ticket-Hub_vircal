@@ -1,24 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="config.js"></script>
   <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard | IT Ticket Hub</title>
-  
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
-  
+  <link href="ticket-form.css" rel="stylesheet">
+
   <style>
     :root {
-      --primary: #4f46e5; /* Indigo */
+      --primary: #4f46e5;
       --secondary: #64748b;
       --bg-body: #f3f4f6;
-      --sidebar-bg: #0f172a; /* Slate 900 */
+      --sidebar-bg: #0f172a;
       --sidebar-width: 280px;
       --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
       --card-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
@@ -31,9 +32,8 @@
       color: #334155;
     }
 
-    /* --- LAYOUT --- */
     #wrapper { display: flex; width: 100%; min-height: 100vh; }
-    
+
     #sidebar-wrapper {
       width: var(--sidebar-width);
       background-color: var(--sidebar-bg);
@@ -41,7 +41,7 @@
       position: fixed;
       left: 0; top: 0; bottom: 0;
       display: flex;
-      flex-direction: column; /* Key for bottom alignment */
+      flex-direction: column;
       z-index: 1000;
       transition: all 0.3s;
     }
@@ -50,9 +50,17 @@
       width: 100%;
       margin-left: var(--sidebar-width);
       padding: 30px;
+      transition: all 0.3s;
     }
 
-    /* --- SIDEBAR ITEMS --- */
+    @media (max-width: 992px) {
+      #sidebar-wrapper { margin-left: calc(var(--sidebar-width) * -1); }
+      #page-content-wrapper { margin-left: 0; padding: 16px; }
+      #wrapper.toggled #sidebar-wrapper { margin-left: 0; box-shadow: 5px 0 15px rgba(0,0,0,0.3); }
+      #overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 900; }
+      #wrapper.toggled #overlay { display: block; }
+    }
+
     .sidebar-brand {
       padding: 2rem 1.5rem;
       color: #fff;
@@ -76,25 +84,14 @@
       border-left: 3px solid transparent;
       text-decoration: none;
     }
-
-    .list-group-item:hover {
-      background: rgba(255,255,255,0.05);
-      color: #fff;
-    }
-
+    .list-group-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
     .list-group-item.active {
       background: linear-gradient(90deg, rgba(79, 70, 229, 0.15) 0%, transparent 100%);
       color: #818cf8;
       border-left-color: #818cf8;
     }
 
-    /* Sidebar Footer (User & Logout) */
-    .sidebar-footer {
-      margin-top: auto; /* Pushes to bottom */
-      padding: 20px;
-      background: rgba(0,0,0,0.2);
-    }
-
+    .sidebar-footer { margin-top: auto; padding: 20px; background: rgba(0,0,0,0.2); }
     .user-profile {
       display: flex;
       align-items: center;
@@ -103,7 +100,6 @@
       padding-bottom: 15px;
       border-bottom: 1px solid rgba(255,255,255,0.1);
     }
-    
     .user-avatar {
       width: 40px; height: 40px;
       background: var(--primary);
@@ -111,9 +107,9 @@
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-weight: bold;
+      flex-shrink: 0;
     }
 
-    /* --- DASHBOARD WIDGETS --- */
     .stat-card {
       background: white;
       border-radius: 16px;
@@ -124,59 +120,30 @@
       position: relative;
       overflow: hidden;
     }
-
     .stat-card:hover { transform: translateY(-4px); box-shadow: var(--card-hover); }
-    
-    /* Subtle gradients for stats */
     .stat-card::after { content: ''; position: absolute; right: -20px; top: -20px; width: 100px; height: 100px; border-radius: 50%; opacity: 0.1; }
     .card-blue::after { background: blue; }
     .card-warn::after { background: orange; }
     .card-green::after { background: green; }
     .card-gray::after { background: gray; }
-
     .stat-value { font-size: 2rem; font-weight: 700; margin-top: 5px; color: #1e293b; }
     .stat-label { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1px; font-weight: 600; color: #64748b; }
 
-    /* --- MODERN TABLE --- */
-    .content-card {
-      background: white;
-      border-radius: 16px;
-      box-shadow: var(--card-shadow);
-      border: none;
-      overflow: hidden;
-    }
-
+    .content-card { background: white; border-radius: 16px; box-shadow: var(--card-shadow); border: none; overflow: hidden; }
     .table thead th {
-      background: #f8fafc;
-      color: #64748b;
-      font-weight: 600;
-      text-transform: uppercase;
-      font-size: 0.75rem;
-      letter-spacing: 0.5px;
-      border-bottom: 2px solid #e2e8f0;
-      padding: 16px;
+      background: #f8fafc; color: #64748b; font-weight: 600; text-transform: uppercase;
+      font-size: 0.75rem; letter-spacing: 0.5px; border-bottom: 2px solid #e2e8f0; padding: 16px;
     }
-
-    .table tbody td {
-      padding: 16px;
-      vertical-align: middle;
-      color: #334155;
-      font-size: 0.9rem;
-      border-bottom: 1px solid #f1f5f9;
-    }
-
+    .table tbody td { padding: 16px; vertical-align: middle; color: #334155; font-size: 0.9rem; border-bottom: 1px solid #f1f5f9; }
     .clickable-row { transition: 0.1s; cursor: pointer; }
     .clickable-row:hover { background-color: #f8fafc; }
 
-    /* Badges */
-    .badge-modern { padding: 6px 12px; border-radius: 30px; font-weight: 600; font-size: 0.75rem; }
+    .badge-modern { padding: 6px 12px; border-radius: 30px; font-weight: 600; font-size: 0.75rem; display: inline-block; }
     .status-new { background: #eff6ff; color: #2563eb; }
     .status-progress { background: #fefce8; color: #ca8a04; }
     .status-resolved { background: #f0fdf4; color: #16a34a; }
     .status-closed { background: #f1f5f9; color: #475569; }
     .status-pending { background: #fff7ed; color: #c2410c; }
-    
-    /* NEW: Reopened Pulse Style */
     .status-reopened { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; animation: pulse-red 2s infinite; }
     @keyframes pulse-red {
       0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
@@ -189,7 +156,7 @@
     .p-med { background: #f59e0b; box-shadow: 0 0 0 2px #fef3c7; }
     .p-low { background: #10b981; box-shadow: 0 0 0 2px #d1fae5; }
 
-    /* --- WHATSAPP-STYLE CHAT --- */
+    /* WhatsApp-style Chat */
     .chat-wa-header {
       background: linear-gradient(135deg, #075e54, #128c7e);
       color: white;
@@ -199,27 +166,15 @@
       gap: 12px;
     }
     .chat-wa-header .wa-avatar {
-      width: 42px; height: 42px;
-      background: rgba(255,255,255,0.2);
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 1.1rem; flex-shrink: 0;
+      width: 42px; height: 42px; background: rgba(255,255,255,0.2); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; flex-shrink: 0;
     }
     .chat-wa-header .wa-info h6 { margin: 0; font-weight: 600; font-size: 1rem; }
     .chat-wa-header .wa-info small { opacity: 0.85; font-size: 0.75rem; }
 
-    .chat-desc-strip {
-      background: #f0f2f5;
-      padding: 10px 16px;
-      border-bottom: 1px solid #e9edef;
-    }
-    .chat-desc-strip .desc-label {
-      font-size: 0.7rem; text-transform: uppercase; font-weight: 600;
-      color: #667781; letter-spacing: 0.5px;
-    }
-    .chat-desc-strip .desc-text {
-      font-size: 0.88rem; color: #111b21; margin-top: 2px;
-    }
+    .chat-desc-strip { background: #f0f2f5; padding: 10px 16px; border-bottom: 1px solid #e9edef; }
+    .chat-desc-strip .desc-label { font-size: 0.7rem; text-transform: uppercase; font-weight: 600; color: #667781; letter-spacing: 0.5px; }
+    .chat-desc-strip .desc-text { font-size: 0.88rem; color: #111b21; margin-top: 2px; word-break: break-word; }
 
     .chat-container {
       background-color: #ece5dd;
@@ -238,93 +193,44 @@
 
     .chat-system-msg { text-align: center; margin: 8px 0; }
     .chat-system-msg span {
-      background: rgba(252, 243, 207, 0.9);
-      color: #5f5225;
-      font-size: 0.75rem;
-      padding: 5px 14px;
-      border-radius: 8px;
-      display: inline-block;
-      max-width: 85%;
+      background: rgba(252, 243, 207, 0.9); color: #5f5225; font-size: 0.75rem;
+      padding: 5px 14px; border-radius: 8px; display: inline-block; max-width: 85%;
       box-shadow: 0 1px 1px rgba(0,0,0,0.06);
     }
 
     .chat-bubble {
-      max-width: 72%;
-      padding: 8px 12px 6px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      line-height: 1.45;
-      position: relative;
-      word-wrap: break-word;
-      margin-bottom: 2px;
+      max-width: 72%; padding: 8px 12px 6px; border-radius: 8px; font-size: 0.88rem;
+      line-height: 1.45; position: relative; word-wrap: break-word; overflow-wrap: anywhere; margin-bottom: 2px;
     }
-    .chat-left {
-      align-self: flex-start;
-      background: #ffffff;
-      color: #111b21;
-      border-top-left-radius: 0;
-      box-shadow: 0 1px 1px rgba(0,0,0,0.08);
-    }
-    .chat-right {
-      align-self: flex-end;
-      background: #d9fdd3;
-      color: #111b21;
-      border-top-right-radius: 0;
-      box-shadow: 0 1px 1px rgba(0,0,0,0.08);
-    }
-    .chat-left::before {
-      content: ''; position: absolute; top: 0; left: -8px;
-      border-width: 0 8px 8px 0; border-style: solid;
-      border-color: transparent #ffffff transparent transparent;
-    }
-    .chat-right::before {
-      content: ''; position: absolute; top: 0; right: -8px;
-      border-width: 0 0 8px 8px; border-style: solid;
-      border-color: transparent transparent transparent #d9fdd3;
-    }
+    .chat-left { align-self: flex-start; background: #ffffff; color: #111b21; border-top-left-radius: 0; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
+    .chat-right { align-self: flex-end; background: #d9fdd3; color: #111b21; border-top-right-radius: 0; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
+    .chat-left::before { content: ''; position: absolute; top: 0; left: -8px; border-width: 0 8px 8px 0; border-style: solid; border-color: transparent #ffffff transparent transparent; }
+    .chat-right::before { content: ''; position: absolute; top: 0; right: -8px; border-width: 0 0 8px 8px; border-style: solid; border-color: transparent transparent transparent #d9fdd3; }
     .chat-sender { font-size: 0.75rem; font-weight: 600; margin-bottom: 2px; }
     .chat-left .chat-sender { color: #06cf9c; }
     .chat-right .chat-sender { color: #075e54; }
-    .chat-time {
-      font-size: 0.65rem; color: #667781; text-align: right;
-      margin-top: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 4px;
-    }
+    .chat-time { font-size: 0.65rem; color: #667781; text-align: right; margin-top: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
     .chat-right .chat-time::after { content: '✓✓'; font-size: 0.7rem; color: #53bdeb; }
 
-    /* Chat input bar */
-    .chat-input-bar {
-      background: #f0f2f5; padding: 8px 12px;
-      display: flex; align-items: center; gap: 8px;
-      border-top: 1px solid #e9edef;
-    }
-    .chat-input-bar .form-control {
-      border-radius: 20px; border: none; padding: 10px 16px;
-      font-size: 0.88rem; background: white;
-    }
+    .chat-input-bar { background: #f0f2f5; padding: 8px 12px; display: flex; align-items: center; gap: 8px; border-top: 1px solid #e9edef; flex-wrap: wrap; }
+    .chat-input-bar .form-control { border-radius: 20px; border: none; padding: 10px 16px; font-size: 0.88rem; background: white; flex: 1; min-width: 120px; }
     .chat-input-bar .form-control:focus { box-shadow: none; }
     .chat-input-bar .btn-send {
-      width: 42px; height: 42px; border-radius: 50%;
-      background: #00a884; color: white; border: none;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1rem; transition: background 0.2s; flex-shrink: 0;
+      width: 42px; height: 42px; border-radius: 50%; background: #00a884; color: white; border: none;
+      display: flex; align-items: center; justify-content: center; font-size: 1rem; transition: background 0.2s; flex-shrink: 0;
     }
     .chat-input-bar .btn-send:hover { background: #008f72; }
     .chat-input-bar .btn-send:disabled { background: #a0aec0; }
-    .chat-input-bar .attach-btn {
-      background: none; border: none; color: #54656f;
-      font-size: 1.3rem; padding: 4px; cursor: pointer; transition: color 0.2s;
-    }
+    .chat-input-bar .attach-btn { background: none; border: none; color: #54656f; font-size: 1.3rem; padding: 4px; cursor: pointer; transition: color 0.2s; }
     .chat-input-bar .attach-btn:hover { color: #00a884; }
     .chat-input-bar .status-select {
-      border: none; background: #e1e8ed; border-radius: 20px;
-      padding: 6px 12px; font-size: 0.8rem; font-weight: 600;
-      color: #075e54; cursor: pointer; max-width: 130px;
+      border: none; background: #e1e8ed; border-radius: 20px; padding: 6px 12px;
+      font-size: 0.8rem; font-weight: 600; color: #075e54; cursor: pointer; max-width: 140px;
     }
     .chat-input-bar .status-select:focus { box-shadow: none; outline: none; }
 
-    /* File attachment elements */
     .file-preview-bar { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 12px; display: flex; align-items: center; gap: 10px; font-size: 0.82rem; }
-    .file-preview-bar .remove-file { cursor: pointer; color: #ef4444; margin-left: auto; }
+    .file-preview-bar .remove-file { cursor: pointer; color: #ef4444; margin-left: auto; background: none; border: none; }
     .chat-image { max-width: 200px; max-height: 200px; border-radius: 8px; cursor: pointer; display: block; margin-top: 6px; }
     .chat-file-link { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.05); border-radius: 8px; padding: 6px 12px; text-decoration: none; color: #334155; font-size: 0.82rem; margin-top: 6px; border: 1px solid rgba(0,0,0,0.08); }
     .chat-file-link:hover { background: rgba(0,0,0,0.08); }
@@ -334,7 +240,8 @@
 <body>
 
 <div id="wrapper">
-  
+  <div id="overlay" onclick="toggleSidebar()"></div>
+
   <div id="sidebar-wrapper">
     <div class="sidebar-brand">
       <i class="fa-solid fa-layer-group"></i>
@@ -357,11 +264,14 @@
       <a id="menu-closed" class="list-group-item rounded" onclick="switchTab('Closed')">
         <i class="fas fa-archive me-3"></i> Closed
       </a>
+      <a href="categories.html" class="list-group-item rounded">
+        <i class="fas fa-tags me-3"></i> Categories &amp; SLA
+      </a>
       <a href="notification.html" class="list-group-item rounded">
         <i class="fas fa-bell me-3"></i> Notifications
       </a>
       <a href="users.html" class="list-group-item rounded">
-        <i class="fas fa-users me-3"></i> manage Users
+        <i class="fas fa-users me-3"></i> Manage Users
       </a>
     </div>
 
@@ -378,9 +288,16 @@
       </button>
     </div>
   </div>
+
   <div id="page-content-wrapper">
-    
-    <div class="d-flex justify-content-between align-items-center mb-5">
+    <nav class="navbar navbar-light bg-white shadow-sm d-lg-none mb-3 rounded">
+      <div class="container-fluid">
+        <button class="btn btn-outline-primary border-0" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+        <span class="navbar-brand mb-0 h1 fw-bold text-primary">Admin Panel</span>
+      </div>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
       <div>
         <h3 class="fw-bold mb-1">Ticket Management</h3>
         <p class="text-muted small mb-0">Manage and track all support requests</p>
@@ -389,13 +306,13 @@
         <button class="btn btn-primary shadow-sm me-2" onclick="openCreateModal()">
           <i class="fas fa-plus me-2"></i>New Ticket
         </button>
-        <button class="btn btn-white bg-white border shadow-sm" onclick="initFetch()">
+        <button class="btn btn-white bg-white border shadow-sm" onclick="initFetch()" title="Refresh">
           <i class="fas fa-sync-alt text-muted"></i>
         </button>
       </div>
     </div>
 
-    <div class="row g-4 mb-5">
+    <div class="row g-4 mb-4">
       <div class="col-md-2 col-6">
         <div class="stat-card card-blue">
           <div class="stat-label">Total</div>
@@ -465,7 +382,7 @@
           </tbody>
         </table>
       </div>
-      
+
       <div class="d-flex justify-content-between align-items-center p-3 border-top bg-light">
         <small class="text-muted">Showing <span id="startRow">0</span> - <span id="endRow">0</span> of <span id="visibleTotal">0</span></small>
         <div class="btn-group">
@@ -474,14 +391,13 @@
         </div>
       </div>
     </div>
-
   </div>
-  </div>
+</div>
 
+<!-- Urgent Popup -->
 <div class="modal fade" id="urgentPopup" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 20px;">
-      
       <div class="modal-header border-0 text-white p-4" style="background: linear-gradient(135deg, #ef4444, #b91c1c);">
         <div class="d-flex align-items-center gap-3">
           <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
@@ -494,7 +410,6 @@
         </div>
         <button type="button" class="btn-close btn-close-white align-self-start" data-bs-dismiss="modal"></button>
       </div>
-
       <div class="modal-body p-0">
         <div class="d-flex border-bottom bg-light">
           <div class="flex-fill p-3 text-center border-end">
@@ -508,8 +423,7 @@
         </div>
         <div class="p-3">
           <h6 class="fw-bold text-secondary small mb-3 text-uppercase ms-1">Urgent Action Items</h6>
-          <div class="list-group list-group-flush" id="urgentList">
-            </div>
+          <div class="list-group list-group-flush" id="urgentList"></div>
         </div>
         <div class="p-3 bg-light text-center border-top">
           <button class="btn btn-dark w-100 py-2 rounded-pill" data-bs-dismiss="modal">I'll handle it</button>
@@ -519,11 +433,10 @@
   </div>
 </div>
 
+<!-- Ticket Chat Modal -->
 <div class="modal fade" id="adminModal" tabindex="-1" data-bs-backdrop="static">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content border-0 shadow-lg" style="border-radius: 12px; overflow: hidden;">
-      
-      <!-- WhatsApp Header -->
       <div class="chat-wa-header">
         <div class="wa-avatar" id="chatAvatar">A</div>
         <div class="wa-info flex-grow-1">
@@ -533,96 +446,190 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
 
-      <!-- Description Strip -->
       <div class="chat-desc-strip">
         <div class="desc-label">Subject / Description</div>
         <div class="desc-text" id="modalDesc"></div>
       </div>
 
-      <!-- Chat Window -->
       <div id="chatWindow" class="chat-container"></div>
 
-      <!-- File Preview -->
       <div id="filePreviewBar" class="file-preview-bar d-none">
         <i class="fas fa-paperclip text-primary"></i>
         <span id="filePreviewName" class="text-truncate" style="max-width: 220px;"></span>
         <span id="filePreviewSize" class="text-muted"></span>
-        <span class="remove-file" onclick="removeAttachment()" title="Remove"><i class="fas fa-times-circle"></i></span>
+        <button type="button" class="remove-file" onclick="removeAttachment()" title="Remove"><i class="fas fa-times-circle"></i></button>
       </div>
       <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onchange="handleFileSelect(event)">
 
-      <!-- WhatsApp Input Bar -->
       <div class="chat-input-bar">
         <select id="updateStatus" class="form-select status-select">
           <option value="New">New</option>
           <option value="In Progress">In Progress</option>
           <option value="Pending">Pending</option>
+          <option value="Reopened">Reopened</option>
           <option value="Resolved">Resolved</option>
           <option value="Closed">Closed</option>
         </select>
-        <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Attach file (max 2MB)">
+        <button type="button" class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Attach file (max 2MB)">
           <i class="fas fa-paperclip"></i>
         </button>
         <input type="text" id="adminMsg" class="form-control" placeholder="Type a message..." onkeypress="handleEnter(event)">
-        <button class="btn-send" id="sendBtn" onclick="sendUpdate()">
+        <button type="button" class="btn-send" id="sendBtn" onclick="sendUpdate()">
           <i class="fas fa-paper-plane"></i>
         </button>
       </div>
-
     </div>
   </div>
 </div>
 
-<div class="modal fade" id="createModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg">
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title">Create New Ticket</h5>
-        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body p-4">
-        <form id="createForm">
-          <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Select User</label>
-            <select id="userSelect" class="form-select select2-init" style="width: 100%;" required><option value="">Loading...</option></select>
-          </div>
-          <div class="row g-2 mb-3">
-            <div class="col-6">
-              <label class="form-label small fw-bold text-muted">Subject</label>
-              <select id="newSubject" class="form-select">
-              <option>Hardware Issue (Computer/Laptop/Monitor)</option>
-              <option>Software Issue</option>
-              <option>Network/Internet</option>
-              <option>Access/Login</option>
-              <option>Password Reset / Unlock Account</option>
-              <option>Cannot Login (Software/System)</option>
-              <option>Software Installation/Update Request</option>
-              <option>Printer Not Working / Offline</option>
-              <option>Network Connectivity Problem (No Internet/Slow)</option>
-              <option>Email Problem (Sending/Receiving/Access)</option>
-              <option>File Access / Permission Request</option>
-              <option>Virus / Malware Concern</option>
-              <option>Application Error / Crashing</option>
-              <option>Zoom not Working</option>
-              <option>Issue Related Sophos</option>
-              <option>Excel is not working</option>
-              <option>Issue Related Tally</option>
-              <option>Other</option>
-              </select>
+<!-- Next-Gen Create Ticket Modal -->
+<div class="modal fade ng-modal" id="createModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="ng-modal-frame">
+      <div class="modal-content">
+        <span class="ng-reticle tl" aria-hidden="true"></span>
+        <span class="ng-reticle tr" aria-hidden="true"></span>
+        <span class="ng-reticle bl" aria-hidden="true"></span>
+        <span class="ng-reticle br" aria-hidden="true"></span>
+
+        <div class="ng-modal-header">
+          <div class="ng-header-top">
+            <div class="ng-header-brand">
+              <div class="ng-icon-orb" aria-hidden="true"><i class="fas fa-bolt"></i></div>
+              <div>
+                <div class="ng-eyebrow"><span class="ng-eyebrow-dot"></span> Admin Support Dispatch</div>
+                <h5 class="ng-modal-title">Create New Ticket</h5>
+              </div>
             </div>
-            <div class="col-6">
-              <label class="form-label small fw-bold text-muted">Priority</label>
-              <select id="newPriority" class="form-select">
-                <option>Low</option><option selected>Medium</option><option>High</option>
-              </select>
+            <button type="button" class="ng-close-btn" data-bs-dismiss="modal" aria-label="Close">
+              <i class="fas fa-xmark"></i>
+            </button>
+          </div>
+          <div class="ng-stepper" aria-hidden="true">
+            <div class="ng-step active" id="adminStep1"><span class="ng-step-num">1</span><span class="ng-step-text">Category</span></div>
+            <div class="ng-step-line" id="adminLine1"></div>
+            <div class="ng-step" id="adminStep2"><span class="ng-step-num">2</span><span class="ng-step-text">Issue</span></div>
+            <div class="ng-step-line" id="adminLine2"></div>
+            <div class="ng-step" id="adminStep3"><span class="ng-step-num">3</span><span class="ng-step-text">Details</span></div>
+          </div>
+        </div>
+
+        <div class="ng-modal-body">
+          <div id="adminCatError" class="ng-alert-warn d-none"></div>
+          <form id="createForm">
+            <div class="ng-grid">
+              <div>
+                <div class="ng-field">
+                  <label class="ng-label" for="userSelect"><span><i class="fas fa-user"></i>Target User *</span></label>
+                  <select id="userSelect" class="form-select select2-init" style="width: 100%;" required><option value="">Loading...</option></select>
+                </div>
+
+                <div class="ng-field">
+                  <label class="ng-label" for="newCategory"><span><i class="fas fa-tags"></i>Category *</span></label>
+                  <div class="ng-input-wrap">
+                    <select id="newCategory" class="form-select" required><option value="">Loading categories...</option></select>
+                    <span class="ng-focus-rail"></span>
+                  </div>
+                </div>
+
+                <div class="ng-field">
+                  <label class="ng-label" for="newSubcategory"><span><i class="fas fa-list-check"></i>Issue / Subcategory *</span></label>
+                  <div class="ng-input-wrap">
+                    <select id="newSubcategory" class="form-select" required disabled><option value="">Select category first...</option></select>
+                    <span class="ng-focus-rail"></span>
+                  </div>
+                  <div id="adminIssueChips" class="ng-chips-wrap d-none"></div>
+                </div>
+
+                <div class="ng-field d-none" id="adminCustomIssueWrap">
+                  <label class="ng-label" for="adminCustomIssue"><span><i class="fas fa-pen"></i>Specify Issue *</span></label>
+                  <div class="ng-input-wrap">
+                    <input type="text" id="adminCustomIssue" class="form-control" placeholder="Briefly specify the issue..." maxlength="120">
+                    <span class="ng-focus-rail"></span>
+                  </div>
+                </div>
+
+                <div id="adminTatBox" class="ng-tat-grid d-none">
+                  <div class="ng-tat-card">
+                    <div class="ng-tat-eyebrow"><i class="fas fa-stopwatch"></i> First Response SLA</div>
+                    <div class="ng-tat-val" id="adminFrTat">-</div>
+                  </div>
+                  <div class="ng-tat-card res-card">
+                    <div class="ng-tat-eyebrow"><i class="fas fa-flag-checkered"></i> Resolution SLA</div>
+                    <div class="ng-tat-val" id="adminResTat">-</div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="ng-field">
+                  <label class="ng-label"><span><i class="fas fa-gauge-high"></i>Priority Level</span></label>
+                  <input type="hidden" id="newPriority" value="Medium">
+                  <div class="ng-priority-grid" id="adminPriorityGroup">
+                    <button type="button" class="ng-prio-btn" data-priority="Low">
+                      <i class="fas fa-shield-alt"></i><span>Low</span>
+                    </button>
+                    <button type="button" class="ng-prio-btn active" data-priority="Medium">
+                      <i class="fas fa-bolt"></i><span>Medium</span>
+                    </button>
+                    <button type="button" class="ng-prio-btn" data-priority="High">
+                      <i class="fas fa-fire"></i><span>High</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ng-field">
+                  <label class="ng-label" for="newDesc">
+                    <span><i class="fas fa-align-left"></i>Description *</span>
+                    <span class="ng-count" id="adminCharCount">0 / 1000</span>
+                  </label>
+                  <div class="ng-input-wrap">
+                    <textarea id="newDesc" class="form-control" rows="4" maxlength="1000" placeholder="Describe the issue clearly so it gets resolved faster..." required></textarea>
+                    <span class="ng-focus-rail"></span>
+                  </div>
+                </div>
+
+                <div class="ng-field">
+                  <label class="ng-label"><span><i class="fas fa-paperclip"></i>Attachment (Optional · Max 2MB)</span></label>
+                  <div class="ng-dropzone" id="adminDropzone" role="button" tabindex="0">
+                    <input type="file" id="adminTicketFile" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt">
+                    <div class="ng-drop-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+                    <div class="ng-drop-title">Drop screenshot or click to browse</div>
+                    <div class="ng-drop-sub">PNG, JPG, PDF, DOC, XLS, TXT</div>
+                  </div>
+                  <div id="adminFilePreview" class="d-none"></div>
+                  <small id="adminTicketFileError" class="text-danger small d-none mt-1 d-block">File too large! Max size is 2MB.</small>
+                </div>
+              </div>
             </div>
+
+            <div class="ng-footer-bar">
+              <div class="ng-dispatch-hint">
+                <i class="fas fa-shield-halved"></i> Auto-routes SLA emails &amp; Telegram alert
+              </div>
+              <button type="submit" id="createBtn" class="ng-submit-btn">
+                <span class="ng-btn-inner">
+                  <span>Dispatch Ticket</span>
+                  <i class="fas fa-arrow-right ng-arrow"></i>
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="ng-success-overlay" id="adminSuccessOverlay">
+          <div class="ng-check-circle">
+            <svg viewBox="0 0 52 52" aria-hidden="true">
+              <path class="ng-check-path" d="M14 27 L22 35 L38 18" />
+            </svg>
           </div>
-          <div class="mb-3">
-            <label class="form-label small fw-bold text-muted">Description</label>
-            <textarea id="newDesc" class="form-control" rows="4" placeholder="Describe the issue..." required></textarea>
+          <div class="ng-success-title">Ticket Dispatched!</div>
+          <div class="ng-ticket-id-pill">
+            <span id="adminSuccessTicketId">#TKT-0000</span>
+            <button type="button" class="ng-copy-btn" id="adminCopyTicketBtn" title="Copy Ticket ID"><i class="far fa-copy"></i></button>
           </div>
-          <button type="submit" id="createBtn" class="btn btn-primary w-100 py-2">Create Ticket</button>
-        </form>
+          <div class="ng-success-sub">SLA tracking &amp; notifications have started.</div>
+        </div>
       </div>
     </div>
   </div>
@@ -633,86 +640,126 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script>
+  let fullData = [], filteredData = [], currentPage = 1, rowsPerPage = 20, currentTab = 'All', currentTicketId = null;
+  let isSubmitting = false, selectedFile = null, urgentPopupShown = false, adminCascade = null, adminControls = null;
 
-  const API_URL = "https://script.google.com/macros/s/AKfycbxVFHhr2OpD9vOaW4rMUm4kVQel4KgXvOOQcHk2p3MuKqkWT-W4L-8h8A2goqw5lUdY/exec"  
-                          
-  // XSS Protection Utility
-  function escapeHtml(text) {
-    if (!text) return '';
-    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-    return String(text).replace(/[&<>"']/g, m => map[m]);
+  if (requireRole('Admin')) {
+    document.getElementById('displayUser').innerText = user.userId;
+    document.getElementById('userInitial').innerText = user.userId.charAt(0).toUpperCase();
+    window.addEventListener('DOMContentLoaded', () => {
+      adminCascade = setupCategoryCascade({
+        categoryId: 'newCategory',
+        subcategoryId: 'newSubcategory',
+        chipsWrapId: 'adminIssueChips',
+        customIssueWrapId: 'adminCustomIssueWrap',
+        customIssueInputId: 'adminCustomIssue',
+        tatBoxId: 'adminTatBox',
+        firstResponseTatId: 'adminFrTat',
+        resolutionTatId: 'adminResTat',
+        errorId: 'adminCatError',
+        onChange: () => { if (adminControls) adminControls.updateStepper(); }
+      });
+      adminControls = setupNextGenTicketControls({
+        priorityInputId: 'newPriority',
+        priorityGroupId: 'adminPriorityGroup',
+        descInputId: 'newDesc',
+        charCountId: 'adminCharCount',
+        dropzoneId: 'adminDropzone',
+        fileInputId: 'adminTicketFile',
+        previewWrapId: 'adminFilePreview',
+        fileErrorId: 'adminTicketFileError',
+        stepIds: ['adminStep1', 'adminStep2', 'adminStep3'],
+        lineIds: ['adminLine1', 'adminLine2'],
+        successOverlayId: 'adminSuccessOverlay',
+        successTicketIdEl: 'adminSuccessTicketId',
+        copyBtnId: 'adminCopyTicketBtn',
+        getCascadeSelection: () => adminCascade.getSelection()
+      });
+      adminCascade.load();
+      initFetch();
+      fetchUsers();
+    });
   }
 
-  const userId = user.userId;
-  const role = user.role;
-  if(role !== 'Admin') window.location.href = 'index.html';
-  
-  document.getElementById('displayUser').innerText = userId;
-  document.getElementById('userInitial').innerText = userId.charAt(0).toUpperCase();
-
-  let fullData = [], filteredData = [], currentPage = 1, rowsPerPage = 20, currentTab = 'All', currentTicketId = null;
-  let isSubmitting = false; 
-
-  window.onload = () => { 
-    initFetch(); 
-    fetchUsers();
-    initUrgentPopup(); 
-  };
+  function toggleSidebar() {
+    document.getElementById('wrapper').classList.toggle('toggled');
+  }
 
   function initFetch() {
-    fetch(`${API_URL}?action=getAdminData&userId=${userId}`)
-      .then(res => res.json())
-      .then(data => { 
-        fullData = data || []; 
-        updateStats(); 
-        applyFilters(); 
+    const tbody = document.getElementById('adminBody');
+    apiRequest({ action: 'getAdminData' })
+      .then(data => {
+        fullData = requireArrayResponse(data, 'tickets');
+        updateStats();
+        applyFilters();
+        if (!urgentPopupShown) {
+          urgentPopupShown = true;
+          showUrgentPopup();
+        }
+      })
+      .catch(err => {
+        console.error('Fetch error:', err);
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5 text-danger"><i class="fas fa-exclamation-triangle me-2"></i>${escapeHtml(err.message || 'Failed to load tickets. Please click refresh.')}</td></tr>`;
       });
   }
 
-  function initUrgentPopup() {
-    setTimeout(() => {
-      const highPrioTickets = fullData.filter(t => t.priority === 'High' && t.status !== 'Resolved' && t.status !== 'Closed');
-      const totalOpen = fullData.filter(t => t.status !== 'Resolved' && t.status !== 'Closed').length;
+  function showUrgentPopup() {
+    const highPrioTickets = fullData.filter(t => t.priority === 'High' && t.status !== 'Resolved' && t.status !== 'Closed');
+    const totalOpen = fullData.filter(t => t.status !== 'Resolved' && t.status !== 'Closed').length;
+    if (highPrioTickets.length === 0) return;
 
-      if (highPrioTickets.length === 0) return; 
+    document.getElementById('popupTotalOpen').innerText = totalOpen;
+    document.getElementById('popupHighCount').innerText = highPrioTickets.length;
 
-      document.getElementById('popupTotalOpen').innerText = totalOpen;
-      document.getElementById('popupHighCount').innerText = highPrioTickets.length;
+    const listContainer = document.getElementById('urgentList');
+    listContainer.innerHTML = '';
 
-      const listContainer = document.getElementById('urgentList');
-      listContainer.innerHTML = '';
+    highPrioTickets.slice(0, 3).forEach(t => {
+      const link = document.createElement('a');
+      link.href = '#';
+      link.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center border rounded mb-2 shadow-sm';
+      link.dataset.ticketId = t.id;
+      link.innerHTML = `
+        <div class="overflow-hidden">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-danger rounded-pill" style="font-size: 0.6rem;">HIGH</span>
+            <span class="fw-bold text-dark">#${escapeHtml(t.id)}</span>
+          </div>
+          <div class="small text-muted mt-1 text-truncate" style="max-width: 220px;">${escapeHtml(t.subject)}</div>
+          <div class="small text-primary fw-bold" style="font-size: 0.75rem;">${escapeHtml(t.user)}</div>
+        </div>
+        <i class="fas fa-chevron-right text-muted small"></i>
+      `;
+      listContainer.appendChild(link);
+    });
 
-      highPrioTickets.slice(0, 3).forEach(t => {
-        listContainer.innerHTML += `
-          <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center border rounded mb-2 shadow-sm" onclick="openAdminModal('${t.id}'); bootstrap.Modal.getInstance(document.getElementById('urgentPopup')).hide();">
-            <div>
-              <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-danger rounded-pill" style="font-size: 0.6rem;">HIGH</span>
-                <span class="fw-bold text-dark">#${t.id}</span>
-              </div>
-              <div class="small text-muted mt-1 text-truncate" style="max-width: 200px;">${t.subject}</div>
-              <div class="small text-primary fw-bold" style="font-size: 0.75rem;">${t.user}</div>
-            </div>
-            <i class="fas fa-chevron-right text-muted small"></i>
-          </a>
-        `;
-      });
-
-      if(highPrioTickets.length > 3) {
-        listContainer.innerHTML += `<div class="text-center small text-danger mt-2 fw-bold">+ ${highPrioTickets.length - 3} more critical tickets</div>`;
-      }
-      new bootstrap.Modal(document.getElementById('urgentPopup')).show();
-    }, 10000); 
+    if (highPrioTickets.length > 3) {
+      const more = document.createElement('div');
+      more.className = 'text-center small text-danger mt-2 fw-bold';
+      more.textContent = `+ ${highPrioTickets.length - 3} more critical tickets`;
+      listContainer.appendChild(more);
+    }
+    new bootstrap.Modal(document.getElementById('urgentPopup')).show();
   }
+
+  document.getElementById('urgentList').addEventListener('click', function(e) {
+    const item = e.target.closest('a[data-ticket-id]');
+    if (!item) return;
+    e.preventDefault();
+    const popup = bootstrap.Modal.getInstance(document.getElementById('urgentPopup'));
+    if (popup) popup.hide();
+    openAdminModal(item.dataset.ticketId);
+  });
 
   function fetchUsers() {
-    fetch(`${API_URL}?action=getUsers`)
-      .then(res => res.json())
+    apiRequest({ action: 'getUsers' })
       .then(users => {
-        const sel = $('#userSelect'); sel.empty().append('<option value="">Select User</option>');
-        users.forEach(u => sel.append(new Option(u, u)));
+        const sel = $('#userSelect');
+        sel.empty().append('<option value="">Select User</option>');
+        (Array.isArray(users) ? users : []).forEach(u => sel.append(new Option(u, u)));
         sel.select2({ theme: 'bootstrap-5', dropdownParent: $('#createModal') });
-      });
+      })
+      .catch(err => console.error('Failed to fetch users:', err));
   }
 
   function updateStats() {
@@ -731,162 +778,127 @@
     else if (currentTab === 'Closed') temp = fullData.filter(t => t.status === 'Closed');
 
     if (search) {
-      temp = temp.filter(t => 
-        (t.id && t.id.toLowerCase().includes(search)) || (t.user && t.user.toLowerCase().includes(search)) ||
-        (t.subject && t.subject.toLowerCase().includes(search)) || (t.priority && t.priority.toLowerCase().includes(search)) ||
-        (t.status && t.status.toLowerCase().includes(search)) || (t.date && t.date.toLowerCase().includes(search))
+      temp = temp.filter(t =>
+        (t.id && String(t.id).toLowerCase().includes(search)) ||
+        (t.user && String(t.user).toLowerCase().includes(search)) ||
+        (t.category && String(t.category).toLowerCase().includes(search)) ||
+        (t.subcategory && String(t.subcategory).toLowerCase().includes(search)) ||
+        (t.subject && String(t.subject).toLowerCase().includes(search)) ||
+        (t.priority && String(t.priority).toLowerCase().includes(search)) ||
+        (t.status && String(t.status).toLowerCase().includes(search)) ||
+        (t.date && String(t.date).toLowerCase().includes(search))
       );
     }
-    filteredData = temp; currentPage = 1; renderTable();
+    filteredData = temp;
+    currentPage = 1;
+    renderTable();
   }
 
   function renderTable() {
     const start = (currentPage - 1) * rowsPerPage;
     const end = start + rowsPerPage;
     const pageData = filteredData.slice(start, end);
-    const tbody = document.getElementById('adminBody'); tbody.innerHTML = '';
-    
-    if(!pageData.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted">No tickets found matching your filters.</td></tr>'; return; }
+    const tbody = document.getElementById('adminBody');
+    tbody.innerHTML = '';
+
+    if (!pageData.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted">No tickets found matching your filters.</td></tr>';
+      document.getElementById('visibleTotal').innerText = 0;
+      document.getElementById('startRow').innerText = 0;
+      document.getElementById('endRow').innerText = 0;
+      document.getElementById('prevBtn').disabled = true;
+      document.getElementById('nextBtn').disabled = true;
+      return;
+    }
 
     pageData.forEach(t => {
-      let badgeHtml = getStatusBadge(t.status);
-      let prioHtml = getPriorityDot(t.priority);
-
-      tbody.innerHTML += `
-        <tr class="clickable-row" onclick="openAdminModal('${t.id}')">
-          <td class="ps-4 fw-bold text-dark">${t.id}</td>
-          <td class="text-muted"><i class="far fa-user me-2 small"></i>${t.user}</td>
-          <td>${t.subject}</td>
-          <td>${prioHtml} ${t.priority}</td>
-          <td>${badgeHtml}</td>
-          <td class="small text-muted">${t.date}</td>
-          <td><button class="btn btn-sm btn-light text-primary rounded-circle"><i class="fas fa-chevron-right"></i></button></td>
-        </tr>`;
+      const tr = document.createElement('tr');
+      tr.className = 'clickable-row';
+      tr.dataset.ticketId = t.id;
+      tr.innerHTML = `
+        <td class="ps-4 fw-bold text-dark">${escapeHtml(t.id)}</td>
+        <td class="text-muted"><i class="far fa-user me-2 small"></i>${escapeHtml(t.user)}</td>
+        <td>${escapeHtml(t.subject)}</td>
+        <td>${getPriorityDot(t.priority)} ${escapeHtml(t.priority)}</td>
+        <td>${getStatusBadge(t.status)}</td>
+        <td class="small text-muted">${escapeHtml(t.date)}</td>
+        <td><button type="button" class="btn btn-sm btn-light text-primary rounded-circle"><i class="fas fa-chevron-right"></i></button></td>
+      `;
+      tbody.appendChild(tr);
     });
-    
+
     document.getElementById('visibleTotal').innerText = filteredData.length;
-    document.getElementById('startRow').innerText = filteredData.length ? start + 1 : 0;
+    document.getElementById('startRow').innerText = start + 1;
     document.getElementById('endRow').innerText = Math.min(end, filteredData.length);
     document.getElementById('prevBtn').disabled = currentPage === 1;
     document.getElementById('nextBtn').disabled = end >= filteredData.length;
   }
 
+  document.getElementById('adminBody').addEventListener('click', function(e) {
+    const row = e.target.closest('tr[data-ticket-id]');
+    if (row) openAdminModal(row.dataset.ticketId);
+  });
+
   function getStatusBadge(status) {
-    let s = (status || '').toLowerCase();
-    if (s.includes('reopened')) return `<span class="badge-modern status-reopened"><i class="fas fa-exclamation-circle me-1"></i>Reopened</span>`;
-    if (s.includes('new')) return `<span class="badge-modern status-new">New</span>`;
-    if (s.includes('progress')) return `<span class="badge-modern status-progress">In Progress</span>`;
-    if (s.includes('resolved')) return `<span class="badge-modern status-resolved">Resolved</span>`;
-    if (s.includes('pending')) return `<span class="badge-modern status-pending">Pending</span>`;
-    return `<span class="badge-modern status-closed">${status}</span>`;
+    const s = String(status || '').toLowerCase();
+    if (s.includes('reopened')) return '<span class="badge-modern status-reopened"><i class="fas fa-exclamation-circle me-1"></i>Reopened</span>';
+    if (s.includes('new')) return '<span class="badge-modern status-new">New</span>';
+    if (s.includes('progress')) return '<span class="badge-modern status-progress">In Progress</span>';
+    if (s.includes('resolved')) return '<span class="badge-modern status-resolved">Resolved</span>';
+    if (s.includes('pending')) return '<span class="badge-modern status-pending">Pending</span>';
+    return `<span class="badge-modern status-closed">${escapeHtml(status || 'Unknown')}</span>`;
   }
 
   function getPriorityDot(p) {
-    if(p === 'High') return `<span class="priority-dot p-high"></span>`;
-    if(p === 'Medium') return `<span class="priority-dot p-med"></span>`;
-    return `<span class="priority-dot p-low"></span>`;
+    if (p === 'High') return '<span class="priority-dot p-high"></span>';
+    if (p === 'Medium') return '<span class="priority-dot p-med"></span>';
+    return '<span class="priority-dot p-low"></span>';
   }
 
   function openAdminModal(id) {
     currentTicketId = id;
     const t = fullData.find(x => x.id === id);
-    if(!t) return;
+    if (!t) return;
 
+    removeAttachment();
+    document.getElementById('adminMsg').value = '';
     document.getElementById('modalId').innerText = t.id;
     document.getElementById('modalUser').innerText = t.user;
     document.getElementById('chatAvatar').innerText = (t.user || 'U').charAt(0).toUpperCase();
-    document.getElementById('modalPriority').innerHTML = getPriorityDot(t.priority) + " " + t.priority;
+    document.getElementById('modalPriority').innerHTML = getPriorityDot(t.priority) + ' ' + escapeHtml(t.priority);
     document.getElementById('modalStatusDisplay').innerHTML = getStatusBadge(t.status);
     document.getElementById('modalDesc').innerHTML = renderDescWithAttachment(t.desc);
-    document.getElementById('updateStatus').value = (t.status === 'Reopened' ? 'In Progress' : t.status);
+    document.getElementById('updateStatus').value = t.status || 'New';
 
-    loadChat(t.logs, t.user);
+    loadChat(t);
     new bootstrap.Modal(document.getElementById('adminModal')).show();
   }
 
-  function renderDescWithAttachment(desc) {
-    if (!desc) return '';
-    // Split plain text from [FILE:...|...] or [IMAGE:...|...] tags
-    return desc.replace(/\[(IMAGE|FILE):([^\|]+)\|([^\]]+)\]/g, (match, type, url, name) => {
-      if (type === 'IMAGE') {
-        return `<br><a href="${url}" target="_blank">
-          <img src="${url}" style="max-width:180px; max-height:140px; border-radius:8px; margin-top:6px; border:1px solid #e2e8f0; cursor:pointer;" title="${name}">
-        </a>`;
-      } else {
-        const icon = getFileIcon(name);
-        return `<br><a href="${url}" target="_blank" class="chat-file-link" style="margin-top:6px;">
-          <i class="fas ${icon}"></i>${name}
-        </a>`;
-      }
-    }).replace(/\n/g, '<br>');
-  }
+  document.getElementById('adminModal').addEventListener('hidden.bs.modal', function() {
+    removeAttachment();
+    document.getElementById('adminMsg').value = '';
+  });
 
-  function loadChat(logs, user) {
-    const win = document.getElementById('chatWindow'); win.innerHTML = '';
-    
-    // Add WhatsApp-style Date Separator at the top
-    const t = fullData.find(x => x.id === currentTicketId);
-    if (t && t.fullCreated) {
-      const dateOnly = t.fullCreated.split(',')[0] || t.fullCreated;
-      win.innerHTML += `<div class="chat-system-msg" style="margin-top: 12px; margin-bottom: 12px;"><span style="background: rgba(225, 218, 208, 0.9); color: #54656f; font-weight: 500;">${escapeHtml(dateOnly)}</span></div>`;
-    }
-
-    if(!logs) { win.innerHTML += '<div class="text-center mt-5 small text-muted"><i class="far fa-comment-dots" style="font-size:2rem;display:block;margin-bottom:8px;opacity:0.3;"></i>No conversation yet</div>'; return; }
-
-    const pattern = /^\[(.*?)\] \[(.*?)\]: (.*)$/;
-    logs.split('\n').forEach(line => {
-      if(!line.trim()) return;
-
-      // System messages (status changes, etc.)
-      if(line.trim().startsWith('[System]')) {
-        win.innerHTML += `<div class="chat-system-msg"><span><i class="fas fa-shield-alt me-1"></i>${escapeHtml(line.replace('[System]: ', ''))}</span></div>`;
-        return;
-      }
-
-      const m = line.match(pattern);
-      let time="", u="", msg=line;
-      if(m) { time=m[1]; u=m[2]; msg=m[3]; }
-
-      const isMe = u === 'Admin' || u.toLowerCase() === userId.toLowerCase();
-
-      // Detect file/image tags
-      let contentHtml = '';
-      const fileMatch = msg.match(/^\[(IMAGE|FILE):([^\|]+)\|([^\]]+)\](.*)$/);
-      if (fileMatch) {
-        const type = fileMatch[1], url = fileMatch[2], name = fileMatch[3], extra = fileMatch[4].trim();
-        if (type === 'IMAGE') {
-          contentHtml = `${extra ? `<span>${escapeHtml(extra)}</span><br>` : ''}<img src="${url}" class="chat-image" onclick="window.open('${url}','_blank')" title="${escapeHtml(name)}">`;
-        } else {
-          const icon = getFileIcon(name);
-          contentHtml = `${extra ? `<span>${escapeHtml(extra)}</span><br>` : ''}<a href="${url}" target="_blank" class="chat-file-link"><i class="fas ${icon}"></i>${escapeHtml(name)}</a>`;
-        }
-      } else {
-        contentHtml = `<span>${escapeHtml(msg)}</span>`;
-      }
-
-      win.innerHTML += `
-        <div class="chat-bubble ${isMe?'chat-right':'chat-left'}">
-          <div class="chat-sender">${isMe ? 'You (Admin)' : escapeHtml(u)}</div>
-          ${contentHtml}
-          <div class="chat-time">${time}</div>
-        </div>`;
+  function loadChat(ticket) {
+    const win = document.getElementById('chatWindow');
+    renderChatWindow(win, ticket.logs, {
+      fullCreated: ticket.fullCreated,
+      meLabel: 'You (Admin)',
+      isMe: sender => sender === 'Admin' || sender.toLowerCase() === user.userId.toLowerCase()
     });
-    setTimeout(() => win.scrollTop = win.scrollHeight, 100);
   }
-
-  let selectedFile = null;
 
   function handleFileSelect(event) {
     const file = event.target.files[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      alert("File too large! Maximum size is 2MB.");
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      alert('File too large! Maximum size is 2MB.');
       event.target.value = '';
       return;
     }
     selectedFile = file;
     document.getElementById('filePreviewName').innerText = file.name;
-    document.getElementById('filePreviewSize').innerText = `(${(file.size/1024).toFixed(1)} KB)`;
+    document.getElementById('filePreviewSize').innerText = `(${(file.size / 1024).toFixed(1)} KB)`;
     document.getElementById('filePreviewBar').classList.remove('d-none');
   }
 
@@ -896,115 +908,153 @@
     document.getElementById('filePreviewBar').classList.add('d-none');
   }
 
-  function getFileIcon(name) {
-    const ext = (name || '').split('.').pop().toLowerCase();
-    if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'fa-image';
-    if (ext === 'pdf') return 'fa-file-pdf';
-    if (['doc','docx'].includes(ext)) return 'fa-file-word';
-    if (['xls','xlsx'].includes(ext)) return 'fa-file-excel';
-    return 'fa-file-alt';
-  }
-
-  function sendUpdate() {
-    const msg = document.getElementById('adminMsg').value;
-    const st = document.getElementById('updateStatus').value;
-    const btn = document.getElementById('sendBtn'); 
-    
-    if(!msg && !selectedFile && st === fullData.find(x=>x.id===currentTicketId).status) return;
-
-    btn.disabled=true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
-
-    const doSend = (fileBase64, fileName, fileMime) => {
-      const payload = { 
-        action: 'adminUpdate', 
-        ticketId: currentTicketId, 
-        userId: userId, 
-        message: msg, 
-        status: st, 
-        token: securityToken 
-      };
-      if (fileBase64) { payload.fileBase64 = fileBase64; payload.fileName = fileName; payload.fileMime = fileMime; }
-
-      fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) })
-      .then(r=>r.json()).then(d => {
-        if(d.success) { 
-          document.getElementById('adminMsg').value='';
-          removeAttachment();
-          const t = fullData.find(x => x.id === currentTicketId);
-          const loggedMsg = d.fileTag || msg;
-          if(t) { t.status = st; if(loggedMsg) t.logs += `\n[Now] [Admin]: ${loggedMsg}`; }
-          applyFilters(); updateStats(); 
-          document.getElementById('modalStatusDisplay').innerHTML = getStatusBadge(st); 
-          loadChat(t.logs, t.user);
-        } else { alert("Error: " + d.message); }
-      }).finally(() => { btn.disabled=false; btn.innerHTML='<i class="fas fa-paper-plane"></i>'; });
-    };
-
-    if (selectedFile) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        doSend(e.target.result.split(',')[1], selectedFile.name, selectedFile.type);
-      };
-      reader.readAsDataURL(selectedFile);
+  function validateAdminTicketFile(event) {
+    const file = event.target.files[0];
+    const errEl = document.getElementById('adminTicketFileError');
+    if (file && file.size > MAX_ATTACHMENT_BYTES) {
+      errEl.classList.remove('d-none');
+      event.target.value = '';
     } else {
-      doSend(null, null, null);
+      errEl.classList.add('d-none');
     }
   }
 
-  function handleEnter(e) { if(e.key === 'Enter') sendUpdate(); }
-  function handleSearch() { applyFilters(); }
-  function changeRows() { rowsPerPage = parseInt(document.getElementById('rowsPerPage').value); applyFilters(); }
-  function changePage(d) { currentPage += d; renderTable(); }
-  
-  function switchTab(t) { 
-    currentTab=t; 
-    document.querySelectorAll('.list-group-item').forEach(el=>el.classList.remove('active')); 
-    if(t==='All') document.getElementById('menu-all').classList.add('active');
-    else if(t==='Open') document.getElementById('menu-open').classList.add('active');
-    else if(t==='Resolved') document.getElementById('menu-resolved').classList.add('active');
-    else document.getElementById('menu-closed').classList.add('active');
-    applyFilters(); 
+  async function sendUpdate() {
+    const msg = document.getElementById('adminMsg').value.trim();
+    const st = document.getElementById('updateStatus').value;
+    const t = fullData.find(x => x.id === currentTicketId);
+    if (!t) return;
+    if (!msg && !selectedFile && st === t.status) return;
+
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+
+    try {
+      const payload = {
+        action: 'adminUpdate',
+        ticketId: currentTicketId,
+        message: msg,
+        status: st
+      };
+      if (selectedFile) {
+        const fileData = await readFileAsBase64(selectedFile);
+        payload.fileBase64 = fileData.base64;
+        payload.fileName = fileData.name;
+        payload.fileMime = fileData.mimeType;
+      }
+
+      const d = await apiRequest(payload);
+      if (d && d.success) {
+        document.getElementById('adminMsg').value = '';
+        removeAttachment();
+        t.status = d.status || st;
+        if (d.updatedRaw) t.updatedRaw = d.updatedRaw;
+        if (d.resolvedAt) t.resolvedAt = d.resolvedAt;
+        const additions = [];
+        if (d.logEntry) additions.push(d.logEntry);
+        if (d.systemEntry) additions.push(d.systemEntry);
+        if (additions.length > 0) {
+          t.logs = t.logs ? (t.logs + '\n' + additions.join('\n')) : additions.join('\n');
+        }
+        applyFilters();
+        updateStats();
+        document.getElementById('modalStatusDisplay').innerHTML = getStatusBadge(t.status);
+        document.getElementById('updateStatus').value = t.status;
+        loadChat(t);
+      } else {
+        alert('Error: ' + ((d && d.message) || 'Update failed'));
+      }
+    } catch (err) {
+      alert(err.message || 'Connection Error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+      document.getElementById('adminMsg').focus();
+    }
   }
 
-  function openCreateModal() { new bootstrap.Modal(document.getElementById('createModal')).show(); }
-  
-  document.getElementById('createForm').addEventListener('submit', function(e) {
+  function handleEnter(e) { if (e.key === 'Enter') sendUpdate(); }
+  function handleSearch() { applyFilters(); }
+  function changeRows() { rowsPerPage = parseInt(document.getElementById('rowsPerPage').value, 10); applyFilters(); }
+  function changePage(d) { currentPage += d; renderTable(); }
+
+  function switchTab(t) {
+    currentTab = t;
+    document.querySelectorAll('#sidebar-wrapper .list-group-item').forEach(el => el.classList.remove('active'));
+    if (t === 'All') document.getElementById('menu-all').classList.add('active');
+    else if (t === 'Open') document.getElementById('menu-open').classList.add('active');
+    else if (t === 'Resolved') document.getElementById('menu-resolved').classList.add('active');
+    else document.getElementById('menu-closed').classList.add('active');
+    if (window.innerWidth < 992) toggleSidebar();
+    applyFilters();
+  }
+
+  function openCreateModal() {
+    if (adminCascade) adminCascade.reset();
+    if (adminControls) adminControls.reset();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('createModal')).show();
+  }
+
+  document.getElementById('createForm').addEventListener('submit', async function(e) {
     e.preventDefault();
-    if (isSubmitting) return; 
+    if (isSubmitting) return;
 
     const selUser = $('#userSelect').val();
-    if(!selUser) { alert("Please select a user"); return; }
-    
-    isSubmitting = true; 
-    const btn = document.getElementById('createBtn'); 
-    btn.disabled = true; btn.innerText = "Creating...";
-    
-    // 🔒 TOKEN ATTACHED 🔒
-    fetch(API_URL, { 
-      method: 'POST', 
-      body: JSON.stringify({ 
-        action: 'createTicket', 
-        userId: selUser, 
-        creatorId: userId, 
-        subject: document.getElementById('newSubject').value, 
-        priority: document.getElementById('newPriority').value, 
-        desc: document.getElementById('newDesc').value,
-        token: securityToken 
-      }) 
-    })
-    .then(r=>r.json()).then(d => {
-      if(d.success) { 
-        bootstrap.Modal.getInstance(document.getElementById('createModal')).hide(); 
-        document.getElementById('createForm').reset(); 
-        $('#userSelect').val(null).trigger('change'); 
-        alert("Ticket Created Successfully"); 
-        initFetch(); 
-      } else alert(d.message);
-    })
-    .catch(err => alert("Error: " + err))
-    .finally(() => { 
-      isSubmitting = false; btn.disabled = false; btn.innerText = "Create Ticket"; 
-    });
+    if (!selUser) { alert('Please select a user'); return; }
+    const catSel = adminCascade ? adminCascade.getSelection() : { category: '', subcategory: '', subject: '' };
+    if (!catSel.category || !catSel.subcategory) {
+      alert('Please select a Category and Issue.');
+      return;
+    }
+
+    isSubmitting = true;
+    const btn = document.getElementById('createBtn');
+    const origBtnHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="ng-btn-inner"><i class="fas fa-circle-notch fa-spin"></i><span>Dispatching...</span></span>';
+
+    try {
+      const payload = {
+        action: 'createTicket',
+        userId: selUser,
+        category: catSel.category,
+        subcategory: catSel.subcategory,
+        subject: catSel.subject,
+        priority: document.getElementById('newPriority').value,
+        desc: document.getElementById('newDesc').value.trim()
+      };
+      const fileEl = document.getElementById('adminTicketFile');
+      if (fileEl.files && fileEl.files[0]) {
+        const fileData = await readFileAsBase64(fileEl.files[0]);
+        payload.fileBase64 = fileData.base64;
+        payload.fileName = fileData.name;
+        payload.fileMime = fileData.mimeType;
+      }
+
+      const d = await apiRequest(payload);
+      if (d && d.success) {
+        const finish = () => {
+          const m = bootstrap.Modal.getInstance(document.getElementById('createModal'));
+          if (m) m.hide();
+          document.getElementById('createForm').reset();
+          if (adminCascade) adminCascade.reset();
+          if (adminControls) adminControls.reset();
+          $('#userSelect').val(null).trigger('change');
+          initFetch();
+        };
+        if (adminControls) adminControls.showSuccess(d.ticketId, finish);
+        else finish();
+      } else {
+        alert((d && d.message) || 'Failed to create ticket');
+      }
+    } catch (err) {
+      alert('Error: ' + (err.message || err));
+    } finally {
+      isSubmitting = false;
+      btn.disabled = false;
+      btn.innerHTML = origBtnHtml;
+    }
   });
 </script>
 </body>

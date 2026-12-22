@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="config.js"></script>
   <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Analytics - IT Ticket Hub</title>
-  
+
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-  
+
   <style>
     :root {
       --primary: #4f46e5;
@@ -20,46 +21,29 @@
       --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     }
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-body);
-      overflow-x: hidden;
-      color: #334155;
-    }
-
-    /* --- LAYOUT --- */
+    body { font-family: 'Inter', sans-serif; background-color: var(--bg-body); overflow-x: hidden; color: #334155; }
     #wrapper { display: flex; width: 100%; min-height: 100vh; }
-    
+
     #sidebar-wrapper {
-      width: var(--sidebar-width);
-      background-color: var(--sidebar-bg);
-      color: #94a3b8;
-      position: fixed;
-      left: 0; top: 0; bottom: 0;
-      display: flex; flex-direction: column;
-      z-index: 1000;
+      width: var(--sidebar-width); background-color: var(--sidebar-bg); color: #94a3b8;
+      position: fixed; left: 0; top: 0; bottom: 0; display: flex; flex-direction: column; z-index: 1000; transition: all 0.3s;
+    }
+    #page-content-wrapper { width: 100%; margin-left: var(--sidebar-width); padding: 30px; transition: all 0.3s; }
+
+    @media (max-width: 992px) {
+      #sidebar-wrapper { margin-left: calc(var(--sidebar-width) * -1); }
+      #page-content-wrapper { margin-left: 0; padding: 16px; }
+      #wrapper.toggled #sidebar-wrapper { margin-left: 0; box-shadow: 5px 0 15px rgba(0,0,0,0.3); }
+      #overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 900; }
+      #wrapper.toggled #overlay { display: block; }
     }
 
-    #page-content-wrapper {
-      width: 100%;
-      margin-left: var(--sidebar-width);
-      padding: 30px;
-    }
-
-    /* --- SIDEBAR STYLES --- */
-    .sidebar-brand {
-      padding: 2rem 1.5rem;
-      color: #fff;
-      font-size: 1.5rem;
-      font-weight: 700;
-      display: flex; align-items: center; gap: 10px;
-    }
+    .sidebar-brand { padding: 2rem 1.5rem; color: #fff; font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
     .sidebar-brand i { color: var(--primary); }
 
     .list-group-item {
-      background: transparent; border: none; color: #94a3b8;
-      padding: 14px 24px; font-weight: 500; transition: all 0.2s;
-      border-left: 3px solid transparent; cursor: pointer;
+      background: transparent; border: none; color: #94a3b8; padding: 14px 24px;
+      font-weight: 500; transition: all 0.2s; border-left: 3px solid transparent; cursor: pointer; text-decoration: none;
     }
     .list-group-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
     .list-group-item.active {
@@ -69,75 +53,44 @@
 
     .sidebar-footer { margin-top: auto; padding: 20px; background: rgba(0,0,0,0.2); }
     .user-profile { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-    .user-avatar { width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .user-avatar { width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; }
 
-    /* --- DASHBOARD CARDS --- */
-    .content-card {
-      background: white; border-radius: 16px;
-      box-shadow: var(--card-shadow); border: none;
-      padding: 24px; height: 100%;
-      display: flex; flex-direction: column;
-    }
+    .content-card { background: white; border-radius: 16px; box-shadow: var(--card-shadow); border: none; padding: 24px; height: 100%; display: flex; flex-direction: column; }
+    .chart-container { position: relative; height: 250px; width: 100%; }
+    .chart-container-lg { position: relative; height: 300px; width: 100%; }
 
-    /* FIX FOR CHART SIZING */
-    .chart-container {
-      position: relative;
-      height: 250px; /* Fixed height to prevent charts from becoming too big */
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    /* Filter Bar */
     .filter-bar {
-      background: white; border-radius: 16px;
-      box-shadow: var(--card-shadow); padding: 20px;
+      background: white; border-radius: 16px; box-shadow: var(--card-shadow); padding: 20px;
       margin-bottom: 30px; display: flex; align-items: end; gap: 20px; flex-wrap: wrap;
     }
-    .form-control {
-      border-radius: 8px; border: 1px solid #e2e8f0;
-      padding: 10px 12px; font-size: 0.9rem;
-    }
+    .form-control { border-radius: 8px; border: 1px solid #e2e8f0; padding: 10px 12px; font-size: 0.9rem; }
     .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
 
-    /* KPI Widgets */
     .kpi-widget {
-      background: white; border-radius: 16px; padding: 24px;
-      box-shadow: var(--card-shadow); position: relative; overflow: hidden;
-      display: flex; align-items: center; justify-content: space-between;
+      background: white; border-radius: 16px; padding: 24px; box-shadow: var(--card-shadow);
+      position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between;
     }
-    .kpi-icon {
-      width: 50px; height: 50px; border-radius: 12px;
-      display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
-    }
+    .kpi-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
     .bg-indigo-soft { background: #e0e7ff; color: #4338ca; }
     .bg-amber-soft { background: #fef3c7; color: #d97706; }
     .bg-emerald-soft { background: #d1fae5; color: #059669; }
     .bg-rose-soft { background: #ffe4e6; color: #e11d48; }
-
     .kpi-value { font-size: 1.8rem; font-weight: 700; color: #1e293b; margin-bottom: 0; line-height: 1.2; }
     .kpi-label { font-size: 0.8rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
 
-    /* Table Styles */
-    .table-modern thead th {
-      background: #f8fafc; color: #64748b; font-weight: 600;
-      text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px;
-      border: none; padding: 12px;
-    }
+    .table-modern thead th { background: #f8fafc; color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; border: none; padding: 12px; }
     .table-modern td { vertical-align: middle; padding: 12px; font-size: 0.9rem; border-bottom: 1px solid #f1f5f9; }
-    
     .badge-urgent { background: #fee2e2; color: #dc2626; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.75rem; }
-    
-    /* Rating Table Specifics */
+
     .star-row i { color: #fbbf24; font-size: 0.8rem; }
-    .progress-thin { height: 6px; border-radius: 3px; background-color: #f1f5f9; width: 100px; display: inline-block; }
+    .progress-thin { height: 6px; border-radius: 3px; background-color: #f1f5f9; width: 100%; display: inline-block; }
     .progress-bar-fill { height: 100%; border-radius: 3px; background-color: #fbbf24; }
   </style>
 </head>
 <body>
 
 <div id="wrapper">
+  <div id="overlay" onclick="toggleSidebar()"></div>
 
   <div id="sidebar-wrapper">
     <div class="sidebar-brand">
@@ -152,8 +105,14 @@
       <a href="admin.html" class="list-group-item rounded">
         <i class="fas fa-list me-3"></i> All Tickets
       </a>
+      <a href="categories.html" class="list-group-item rounded">
+        <i class="fas fa-tags me-3"></i> Categories &amp; SLA
+      </a>
       <a href="notification.html" class="list-group-item rounded">
         <i class="fas fa-bell me-3"></i> Notifications
+      </a>
+      <a href="users.html" class="list-group-item rounded">
+        <i class="fas fa-users me-3"></i> Manage Users
       </a>
     </div>
 
@@ -172,24 +131,32 @@
   </div>
 
   <div id="page-content-wrapper">
-    
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <nav class="navbar navbar-light bg-white shadow-sm d-lg-none mb-3 rounded">
+      <div class="container-fluid">
+        <button class="btn btn-outline-primary border-0" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+        <span class="navbar-brand mb-0 h1 fw-bold text-primary">Analytics</span>
+      </div>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
       <div>
         <h3 class="fw-bold mb-1">Analytics Dashboard</h3>
-        <p class="text-muted small mb-0">Real-time insights & performance metrics</p>
+        <p class="text-muted small mb-0">Real-time insights &amp; performance metrics</p>
       </div>
       <button class="btn btn-white bg-white border shadow-sm" onclick="fetchData()">
         <i class="fas fa-sync-alt text-muted me-2"></i> Refresh
       </button>
     </div>
 
+    <div id="errorBanner" class="alert alert-danger d-none py-2 small"></div>
+
     <div class="filter-bar">
       <div>
-        <label class="small fw-bold text-muted mb-1">From Date</label>
+        <label class="small fw-bold text-muted mb-1" for="dateStart">From Date</label>
         <input type="date" id="dateStart" class="form-control">
       </div>
       <div>
-        <label class="small fw-bold text-muted mb-1">To Date</label>
+        <label class="small fw-bold text-muted mb-1" for="dateEnd">To Date</label>
         <input type="date" id="dateEnd" class="form-control">
       </div>
       <div class="d-flex gap-2">
@@ -201,27 +168,27 @@
     </div>
 
     <div class="row g-4 mb-4">
-      <div class="col-md-3">
+      <div class="col-md-3 col-6">
         <div class="kpi-widget">
           <div><div class="kpi-label">Total Tickets</div><div class="kpi-value" id="kpiTotal">0</div></div>
           <div class="kpi-icon bg-indigo-soft"><i class="fas fa-clipboard-list"></i></div>
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-3 col-6">
         <div class="kpi-widget">
           <div><div class="kpi-label">Pending Issues</div><div class="kpi-value" id="kpiPending">0</div></div>
           <div class="kpi-icon bg-amber-soft"><i class="fas fa-clock"></i></div>
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-3 col-6">
         <div class="kpi-widget">
           <div><div class="kpi-label">Resolution Rate</div><div class="kpi-value" id="kpiRate">0%</div></div>
           <div class="kpi-icon bg-emerald-soft"><i class="fas fa-check-circle"></i></div>
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-3 col-6">
         <div class="kpi-widget">
-          <div><div class="kpi-label">Avg Rating</div><div class="kpi-value" id="kpiCsat">0.0</div></div>
+          <div><div class="kpi-label">Avg Rating</div><div class="kpi-value" id="kpiCsat">N/A</div></div>
           <div class="kpi-icon bg-rose-soft"><i class="fas fa-heart"></i></div>
         </div>
       </div>
@@ -231,25 +198,19 @@
       <div class="col-md-4">
         <div class="content-card">
           <h6 class="fw-bold mb-3">Ticket Status</h6>
-          <div class="chart-container">
-            <canvas id="statusChart"></canvas>
-          </div>
+          <div class="chart-container"><canvas id="statusChart"></canvas></div>
         </div>
       </div>
       <div class="col-md-4">
         <div class="content-card">
           <h6 class="fw-bold mb-3">Priority Breakdown</h6>
-          <div class="chart-container">
-            <canvas id="priorityChart"></canvas>
-          </div>
+          <div class="chart-container"><canvas id="priorityChart"></canvas></div>
         </div>
       </div>
       <div class="col-md-4">
         <div class="content-card">
           <h6 class="fw-bold mb-3">All Issues by Category</h6>
-          <div class="chart-container">
-            <canvas id="subjectChart"></canvas>
-          </div>
+          <div class="chart-container"><canvas id="subjectChart"></canvas></div>
         </div>
       </div>
     </div>
@@ -258,9 +219,7 @@
       <div class="col-md-6">
         <div class="content-card">
           <h6 class="fw-bold mb-3 text-warning"><i class="fas fa-exclamation-circle me-2"></i>Open Issues by Category</h6>
-          <div style="height: 250px;">
-            <canvas id="openSubjectChart"></canvas>
-          </div>
+          <div class="chart-container"><canvas id="openSubjectChart"></canvas></div>
         </div>
       </div>
 
@@ -270,14 +229,9 @@
           <div class="table-responsive" style="height: 250px; overflow-y: auto;">
             <table class="table table-modern table-sm mb-0">
               <thead>
-                <tr>
-                  <th>Rating</th>
-                  <th>Count</th>
-                  <th>Distribution</th>
-                </tr>
+                <tr><th>Rating</th><th>Count</th><th>Distribution</th></tr>
               </thead>
-              <tbody id="ratingTableBody">
-                </tbody>
+              <tbody id="ratingTableBody"></tbody>
             </table>
             <div class="mt-3 text-center small text-muted border-top pt-2">
               <span class="me-3"><strong>Total Rated:</strong> <span id="countRated">0</span></span>
@@ -292,9 +246,7 @@
       <div class="col-12">
         <div class="content-card">
           <h6 class="fw-bold mb-3">Resolution Time Analysis</h6>
-          <div style="height: 300px;">
-            <canvas id="resolutionChart"></canvas>
-          </div>
+          <div class="chart-container-lg"><canvas id="resolutionChart"></canvas></div>
         </div>
       </div>
     </div>
@@ -304,89 +256,77 @@
         <div class="content-card p-0 overflow-hidden">
           <div class="p-4 border-bottom bg-light d-flex justify-content-between align-items-center">
             <h6 class="fw-bold text-danger mb-0"><i class="fas fa-fire me-2"></i>Urgent Attention Required</h6>
-            <small class="text-muted">High Priority & Unresolved</small>
+            <small class="text-muted">High Priority &amp; Unresolved</small>
           </div>
           <div class="table-responsive">
             <table class="table table-modern mb-0">
               <thead><tr><th class="ps-4">Ticket ID</th><th>Subject</th><th>User</th><th>Status</th><th>Date</th></tr></thead>
               <tbody id="urgentTableBody">
-                <tr><td colspan="5" class="text-center py-4 text-muted">No urgent tickets found.</td></tr>
+                <tr><td colspan="5" class="text-center py-4 text-muted">Loading...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </div>
     </div>
-
   </div>
 </div>
-
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbxVFHhr2OpD9vOaW4rMUm4kVQel4KgXvOOQcHk2p3MuKqkWT-W4L-8h8A2goqw5lUdY/exec"
-  // https://script.google.com/macros/s/AKfycbxVFHhr2OpD9vOaW4rMUm4kVQel4KgXvOOQcHk2p3MuKqkWT-W4L-8h8A2goqw5lUdY/exec
-  // 🎯 FIX: 'auth.js' ne jo 'user' object banaya hai, hum direct usko use kar rahe hain
-  const userId = user.userId;
-  const role = user.role;
-  
-  // Agar role Admin nahi hai, tabhi bahar nikalega
-  if(role !== 'Admin') {
-      window.location.href = 'index.html';
-  }
-
-  // Sidebar Info
-  document.getElementById('displayUser').innerText = userId;
-  document.getElementById('userInitial').innerText = userId.charAt(0).toUpperCase();
-
   let statusChartInstance, priorityChartInstance, subjectChartInstance, resolutionChartInstance, openSubjectChartInstance;
-  let allTicketsData = []; 
+  let allTicketsData = [];
 
-  // Chart Global Defaults (Modern Look)
   Chart.defaults.font.family = "'Inter', sans-serif";
   Chart.defaults.color = '#64748b';
-  Chart.defaults.maintainAspectRatio = false; 
+  Chart.defaults.maintainAspectRatio = false;
 
-  window.onload = fetchData;
+  if (requireRole('Admin')) {
+    document.getElementById('displayUser').innerText = user.userId;
+    document.getElementById('userInitial').innerText = user.userId.charAt(0).toUpperCase();
+    window.addEventListener('DOMContentLoaded', fetchData);
+  }
+
+  function toggleSidebar() { document.getElementById('wrapper').classList.toggle('toggled'); }
 
   function fetchData() {
-    fetch(`${API_URL}?action=getAdminData&userId=${userId}`)
-      .then(res => res.json())
+    const errEl = document.getElementById('errorBanner');
+    errEl.classList.add('d-none');
+
+    apiRequest({ action: 'getAdminData' })
       .then(data => {
-        if(data && data.length > 0) {
-          allTicketsData = data; 
-          applyDateFilter();
-        }
+        allTicketsData = requireArrayResponse(data, 'analytics');
+        applyDateFilter();
       })
-      .catch(err => console.error("Error fetching data:", err));
+      .catch(err => {
+        console.error('Error fetching data:', err);
+        errEl.textContent = err.message || 'Failed to load analytics data. Please try refreshing.';
+        errEl.classList.remove('d-none');
+      });
   }
 
   function applyDateFilter() {
     const startVal = document.getElementById('dateStart').value;
     const endVal = document.getElementById('dateEnd').value;
-    
-    let filteredData = allTicketsData;
 
+    let filteredData = allTicketsData;
     if (startVal || endVal) {
-      const startDate = startVal ? new Date(startVal) : new Date('2000-01-01');
-      const endDate = endVal ? new Date(endVal) : new Date();
-      
-      endDate.setHours(23, 59, 59, 999);
-      startDate.setHours(0, 0, 0, 0);
+      const startDate = startVal ? parseDateInputLocal(startVal, false) : new Date(2000, 0, 1, 0, 0, 0, 0);
+      const endDate = endVal ? parseDateInputLocal(endVal, true) : new Date();
 
       filteredData = allTicketsData.filter(t => {
         if (!t.createdRaw) return false;
         const ticketDate = new Date(t.createdRaw);
-        return ticketDate >= startDate && ticketDate <= endDate;
+        return !isNaN(ticketDate.getTime()) && ticketDate >= startDate && ticketDate <= endDate;
       });
     }
 
     calculateKPIs(filteredData);
     renderCharts(filteredData);
     renderUrgentTable(filteredData);
-    renderRatingTable(filteredData); 
+    renderRatingTable(filteredData);
   }
 
   function resetFilters() {
@@ -399,43 +339,43 @@
     const total = data.length;
     const pending = data.filter(t => t.status !== 'Resolved' && t.status !== 'Closed').length;
     const resolved = data.filter(t => t.status === 'Resolved' || t.status === 'Closed').length;
-    
+
     let totalRating = 0, ratedTickets = 0;
-    data.forEach(t => { if(t.rating && t.rating > 0) { totalRating += parseInt(t.rating); ratedTickets++; } });
-    const avgRating = ratedTickets > 0 ? (totalRating / ratedTickets).toFixed(1) : "N/A";
+    data.forEach(t => {
+      const r = parseInt(t.rating, 10);
+      if (!isNaN(r) && r > 0) {
+        totalRating += r;
+        ratedTickets++;
+      }
+    });
+    const avgRating = ratedTickets > 0 ? (totalRating / ratedTickets).toFixed(1) : 'N/A';
 
     document.getElementById('kpiTotal').innerText = total;
     document.getElementById('kpiPending').innerText = pending;
-    document.getElementById('kpiRate').innerText = total > 0 ? Math.round((resolved / total) * 100) + "%" : "0%";
+    document.getElementById('kpiRate').innerText = total > 0 ? Math.round((resolved / total) * 100) + '%' : '0%';
     document.getElementById('kpiCsat').innerText = avgRating;
   }
 
   function renderCharts(data) {
-    const statusCounts = { 'New': 0, 'In Progress': 0, 'Pending': 0, 'Resolved': 0, 'Closed': 0 };
+    const statusCounts = { 'New': 0, 'In Progress': 0, 'Pending': 0, 'Reopened': 0, 'Resolved': 0, 'Closed': 0 };
     const prioCounts = { 'High': 0, 'Medium': 0, 'Low': 0 };
     const subjCounts = {};
-    const openSubjCounts = {}; 
+    const openSubjCounts = {};
     const timeBuckets = { '< 30m': 0, '1h': 0, '3h': 0, '6h': 0, '12h': 0, '24h': 0, '2d': 0, '5d': 0, '> 5d': 0 };
 
     data.forEach(t => {
-      // 1. Status Counts
-      if(statusCounts[t.status] !== undefined) statusCounts[t.status]++;
-      
-      // 2. Priority Counts
-      if(prioCounts[t.priority] !== undefined) prioCounts[t.priority]++;
-      
-      // 3. Subject Counts (All)
-      const s = t.subject || "Other";
-      subjCounts[s] = (subjCounts[s] || 0) + 1;
+      if (statusCounts[t.status] !== undefined) statusCounts[t.status]++;
+      if (prioCounts[t.priority] !== undefined) prioCounts[t.priority]++;
 
-      // 4. Open Tickets Subject Counts (NEW)
-      if(t.status !== 'Resolved' && t.status !== 'Closed') {
+      const s = t.subject || 'Other';
+      subjCounts[s] = (subjCounts[s] || 0) + 1;
+      if (t.status !== 'Resolved' && t.status !== 'Closed') {
         openSubjCounts[s] = (openSubjCounts[s] || 0) + 1;
       }
 
-      // 5. Resolution Time Logic
-      if((t.status === 'Resolved' || t.status === 'Closed') && t.createdRaw && t.updatedRaw) {
-        const diffMs = new Date(t.updatedRaw) - new Date(t.createdRaw);
+      const endStamp = t.resolvedAt || t.updatedRaw;
+      if ((t.status === 'Resolved' || t.status === 'Closed') && t.createdRaw && endStamp) {
+        const diffMs = Math.max(0, new Date(endStamp) - new Date(t.createdRaw));
         const minutes = diffMs / (1000 * 60);
         const hours = minutes / 60;
         const days = hours / 24;
@@ -452,101 +392,85 @@
       }
     });
 
-    // Destroy old charts
-    if(statusChartInstance) statusChartInstance.destroy();
-    if(priorityChartInstance) priorityChartInstance.destroy();
-    if(subjectChartInstance) subjectChartInstance.destroy();
-    if(openSubjectChartInstance) openSubjectChartInstance.destroy();
-    if(resolutionChartInstance) resolutionChartInstance.destroy();
+    if (statusChartInstance) statusChartInstance.destroy();
+    if (priorityChartInstance) priorityChartInstance.destroy();
+    if (subjectChartInstance) subjectChartInstance.destroy();
+    if (openSubjectChartInstance) openSubjectChartInstance.destroy();
+    if (resolutionChartInstance) resolutionChartInstance.destroy();
 
-    // 1. Status Chart 
-    const ctx1 = document.getElementById('statusChart').getContext('2d');
-    statusChartInstance = new Chart(ctx1, {
+    statusChartInstance = new Chart(document.getElementById('statusChart').getContext('2d'), {
       type: 'doughnut',
-      data: { 
-        labels: Object.keys(statusCounts), 
-        datasets: [{ 
-          data: Object.values(statusCounts), 
-          backgroundColor: ['#3b82f6', '#eab308', '#f97316', '#22c55e', '#64748b'], 
-          borderWidth: 0 
-        }] 
+      data: {
+        labels: Object.keys(statusCounts),
+        datasets: [{
+          data: Object.values(statusCounts),
+          backgroundColor: ['#3b82f6', '#eab308', '#f97316', '#ef4444', '#22c55e', '#64748b'],
+          borderWidth: 0
+        }]
       },
-      options: { 
-        responsive: true, 
-        maintainAspectRatio: false, 
-        cutout: '65%', 
-        plugins: { legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 6, font: {size: 11} } } } 
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '65%',
+        plugins: { legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 6, font: { size: 11 } } } }
       }
     });
 
-    // 2. Priority Chart
-    const ctx2 = document.getElementById('priorityChart').getContext('2d');
-    priorityChartInstance = new Chart(ctx2, {
+    priorityChartInstance = new Chart(document.getElementById('priorityChart').getContext('2d'), {
       type: 'bar',
-      data: { 
-        labels: Object.keys(prioCounts), 
-        datasets: [{ 
-          label: 'Tickets', 
-          data: Object.values(prioCounts), 
-          backgroundColor: ['#ef4444', '#f59e0b', '#10b981'], 
-          borderRadius: 4, barThickness: 40 
-        }] 
+      data: {
+        labels: Object.keys(prioCounts),
+        datasets: [{
+          label: 'Tickets',
+          data: Object.values(prioCounts),
+          backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+          borderRadius: 4, barThickness: 40
+        }]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { borderDash: [2, 4] } }, x: { grid: { display: false } } } }
-    });
-
-    // 3. All Subjects Chart
-    const ctx3 = document.getElementById('subjectChart').getContext('2d');
-    subjectChartInstance = new Chart(ctx3, {
-      type: 'bar',
-      data: { 
-        labels: Object.keys(subjCounts), 
-        datasets: [{ 
-          label: 'Count', 
-          data: Object.values(subjCounts), 
-          backgroundColor: '#8b5cf6', 
-          borderRadius: 4, barThickness: 20
-        }] 
-      },
-      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
-    });
-
-    // 4. OPEN Subjects Chart 
-    const ctxOpen = document.getElementById('openSubjectChart').getContext('2d');
-    openSubjectChartInstance = new Chart(ctxOpen, {
-      type: 'bar',
-      data: { 
-        labels: Object.keys(openSubjCounts), 
-        datasets: [{ 
-          label: 'Open Tickets', 
-          data: Object.values(openSubjCounts), 
-          backgroundColor: '#f59e0b', 
-          borderRadius: 4, barThickness: 20
-        }] 
-      },
-      options: { 
-        indexAxis: 'y', 
-        responsive: true, 
-        maintainAspectRatio: false, 
-        plugins: { legend: { display: false } }, 
-        scales: { x: { beginAtZero: true } } 
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, grid: { borderDash: [2, 4] } }, x: { grid: { display: false } } }
       }
     });
 
-    // 5. Resolution Chart
-    const ctx4 = document.getElementById('resolutionChart').getContext('2d');
-    resolutionChartInstance = new Chart(ctx4, {
+    subjectChartInstance = new Chart(document.getElementById('subjectChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: Object.keys(subjCounts),
+        datasets: [{ label: 'Count', data: Object.values(subjCounts), backgroundColor: '#8b5cf6', borderRadius: 4, barThickness: 20 }]
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } }
+      }
+    });
+
+    openSubjectChartInstance = new Chart(document.getElementById('openSubjectChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: Object.keys(openSubjCounts),
+        datasets: [{ label: 'Open Tickets', data: Object.values(openSubjCounts), backgroundColor: '#f59e0b', borderRadius: 4, barThickness: 20 }]
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } }
+      }
+    });
+
+    resolutionChartInstance = new Chart(document.getElementById('resolutionChart').getContext('2d'), {
       type: 'line',
-      data: { 
-        labels: Object.keys(timeBuckets), 
-        datasets: [{ 
-          label: 'Resolved', 
-          data: Object.values(timeBuckets), 
-          borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', 
-          fill: true, tension: 0.4 
-        }] 
+      data: {
+        labels: Object.keys(timeBuckets),
+        datasets: [{
+          label: 'Resolved',
+          data: Object.values(timeBuckets),
+          borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)',
+          fill: true, tension: 0.4
+        }]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } }
+      }
     });
   }
 
@@ -554,15 +478,14 @@
     const tableBody = document.getElementById('ratingTableBody');
     tableBody.innerHTML = '';
 
-    let starCounts = { 5:0, 4:0, 3:0, 2:0, 1:0 };
-    let ratedCount = 0;
-    let pendingCount = 0;
+    const starCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    let ratedCount = 0, pendingCount = 0;
 
     data.forEach(t => {
       if (t.status === 'Resolved' || t.status === 'Closed') {
-        if (t.rating && t.rating > 0) {
-          const r = parseInt(t.rating);
-          if (starCounts[r] !== undefined) starCounts[r]++;
+        const r = parseInt(t.rating, 10);
+        if (!isNaN(r) && starCounts[r] !== undefined) {
+          starCounts[r]++;
           ratedCount++;
         } else {
           pendingCount++;
@@ -576,25 +499,21 @@
     for (let i = 5; i >= 1; i--) {
       const count = starCounts[i];
       const percentage = ratedCount > 0 ? Math.round((count / ratedCount) * 100) : 0;
-      
       let starsHtml = '';
-      for(let s=0; s<i; s++) starsHtml += '<i class="fas fa-star"></i>';
-      
-      const row = `
+      for (let s = 0; s < i; s++) starsHtml += '<i class="fas fa-star"></i>';
+
+      tableBody.innerHTML += `
         <tr class="star-row">
           <td style="width: 100px;">${starsHtml}</td>
           <td style="width: 50px;" class="fw-bold">${count}</td>
           <td>
             <div class="d-flex align-items-center gap-2">
-              <div class="progress-thin" style="width: 100%;">
-                <div class="progress-bar-fill" style="width: ${percentage}%"></div>
-              </div>
-              <small class="text-muted" style="min-width: 30px;">${percentage}%</small>
+              <div class="progress-thin"><div class="progress-bar-fill" style="width: ${percentage}%"></div></div>
+              <small class="text-muted" style="min-width: 34px;">${percentage}%</small>
             </div>
           </td>
         </tr>
       `;
-      tableBody.innerHTML += row;
     }
   }
 
@@ -602,26 +521,24 @@
     const urgent = data.filter(t => t.priority === 'High' && t.status !== 'Resolved' && t.status !== 'Closed');
     const tbody = document.getElementById('urgentTableBody');
     tbody.innerHTML = '';
-    
-    if (urgent.length === 0) { 
-      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success py-4"><i class="fas fa-check-circle me-2"></i>No urgent issues pending. Great job!</td></tr>'; 
-      return; 
+
+    if (urgent.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success py-4"><i class="fas fa-check-circle me-2"></i>No urgent issues pending. Great job!</td></tr>';
+      return;
     }
-    
+
     urgent.forEach(t => {
-      tbody.innerHTML += `
-        <tr>
-          <td class="ps-4 fw-bold text-dark">#${t.id}</td>
-          <td>${t.subject}</td>
-          <td class="text-primary">${t.user}</td>
-          <td><span class="badge-urgent">${t.status}</span></td>
-          <td class="text-muted small">${t.date}</td>
-        </tr>`;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="ps-4 fw-bold text-dark">#${escapeHtml(t.id)}</td>
+        <td>${escapeHtml(t.subject)}</td>
+        <td class="text-primary">${escapeHtml(t.user)}</td>
+        <td><span class="badge-urgent">${escapeHtml(t.status)}</span></td>
+        <td class="text-muted small">${escapeHtml(t.date)}</td>
+      `;
+      tbody.appendChild(tr);
     });
   }
-
-  // 🎯 FIX: Yahan se purana logout() function delete kar diya gaya hai 
-  // Kyunki wo ab 'auth.js' se automatically aayega.
 </script>
 
 </body>

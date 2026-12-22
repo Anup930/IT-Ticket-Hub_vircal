@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="config.js"></script>
   <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,25 +10,25 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     body { background-color: #f1f5f9; font-family: 'Segoe UI', sans-serif; }
-    .notif-card { 
-      border-left: 5px solid #ccc; 
-      transition: transform 0.2s; 
+    .notif-card {
+      border-left: 5px solid #ccc;
+      transition: transform 0.2s;
       cursor: pointer;
     }
     .notif-card:hover { transform: translateX(5px); }
-    
-    /* Notification Types */
-    .type-new { border-color: #3b82f6; background: #eff6ff; } /* Blue */
-    .type-feedback { border-color: #f59e0b; background: #fffbeb; } /* Yellow */
-    .type-reply { border-color: #10b981; background: #ecfdf5; } /* Green */
-    
-    .icon-box { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+
+    .type-new { border-color: #3b82f6; background: #eff6ff; }
+    .type-reopened { border-color: #ef4444; background: #fef2f2; }
+    .type-feedback { border-color: #f59e0b; background: #fffbeb; }
+    .type-reply { border-color: #10b981; background: #ecfdf5; }
+
+    .icon-box { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; flex-shrink: 0; }
   </style>
 </head>
 <body>
 
 <div class="container py-5" style="max-width: 600px;">
-  
+
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h3 class="fw-bold text-dark"><i class="fas fa-bell text-warning me-2"></i>Notifications</h3>
     <button class="btn btn-outline-secondary btn-sm" onclick="goBack()">
@@ -40,10 +41,15 @@
     <p class="mt-2 text-muted">Checking for updates...</p>
   </div>
 
+  <div id="errorState" class="text-center d-none py-5">
+    <p class="text-danger mb-3"><i class="fas fa-exclamation-triangle me-2"></i><span id="errorMsg">Failed to load notifications.</span></p>
+    <button class="btn btn-sm btn-primary" onclick="fetchNotifications()">Retry</button>
+  </div>
+
   <div id="notifList" class="d-none"></div>
 
   <div id="emptyState" class="text-center d-none py-5">
-    <img src="https://cdn-icons-png.flaticon.com/512/4076/4076478.png" width="100" class="mb-3 opacity-50">
+    <i class="fas fa-check-circle text-success mb-3" style="font-size: 3.5rem; opacity: 0.6;"></i>
     <h5 class="text-muted">All caught up!</h5>
     <p class="small text-secondary">No new actions required.</p>
   </div>
@@ -51,63 +57,85 @@
 </div>
 
 <script>
-  // const API_URL = "https://script.google.com/macros/s/AKfycbz80vESYN-JrzvlkcfkDEtXjY_rc9p1IsTowYAzI6w1Wehfyh-Q9ihf_-I7sM__l44NYA/exec";
-  const API_URL = "https://script.google.com/macros/s/AKfycbxVFHhr2OpD9vOaW4rMUm4kVQel4KgXvOOQcHk2p3MuKqkWT-W4L-8h8A2goqw5lUdY/exec"
-  // 🎯 FIX: 'auth.js' wala data use kar rahe hain
-  const userId = user.userId;
-  const role = user.role;
+  const ALLOWED_LINKS = ['admin.html', 'user.html', 'dashboard.html', 'users.html'];
 
-  window.onload = function() { fetchNotifications(); };
+  if (user) {
+    window.addEventListener('DOMContentLoaded', fetchNotifications);
+  }
 
   function goBack() {
-    if(role === 'Admin') window.location.href = 'admin.html';
+    if (user && user.role === 'Admin') window.location.href = 'admin.html';
     else window.location.href = 'user.html';
   }
 
+  function safeNotifLink(link) {
+    return ALLOWED_LINKS.includes(link) ? link : (user && user.role === 'Admin' ? 'admin.html' : 'user.html');
+  }
+
   function fetchNotifications() {
-    fetch(`${API_URL}?action=getNotifications&userId=${userId}&role=${role}`)
-      .then(res => res.json())
-      .then(data => {
-        document.getElementById('loading').classList.add('d-none');
-        const list = document.getElementById('notifList');
-        const empty = document.getElementById('emptyState');
-        
+    const loading = document.getElementById('loading');
+    const errorState = document.getElementById('errorState');
+    const list = document.getElementById('notifList');
+    const empty = document.getElementById('emptyState');
+
+    loading.classList.remove('d-none');
+    errorState.classList.add('d-none');
+    list.classList.add('d-none');
+    empty.classList.add('d-none');
+
+    apiRequest({ action: 'getNotifications', userId: user.userId, role: user.role })
+      .then(raw => {
+        const data = requireArrayResponse(raw, 'notifications');
+        loading.classList.add('d-none');
         list.innerHTML = '';
 
-        if (!data || data.length === 0) {
+        if (data.length === 0) {
           empty.classList.remove('d-none');
-        } else {
-          list.classList.remove('d-none');
-          data.forEach(n => {
-            let icon = 'fa-info-circle'; let bgClass = 'bg-secondary'; let textClass = 'text-secondary';
-            if(n.type === 'new') { icon = 'fa-plus'; bgClass = 'bg-primary'; textClass = 'text-primary'; }
-            else if(n.type === 'feedback') { icon = 'fa-star'; bgClass = 'bg-warning'; textClass = 'text-warning'; }
-            else if(n.type === 'reply') { icon = 'fa-comment-dots'; bgClass = 'bg-success'; textClass = 'text-success'; }
-
-            list.innerHTML += `
-              <div class="card notif-card type-${n.type} mb-3 shadow-sm" onclick="window.location.href='${n.link}'">
-                <div class="card-body d-flex align-items-center">
-                  <div class="icon-box ${bgClass} bg-opacity-10 me-3">
-                    <i class="fas ${icon} ${textClass}"></i>
-                  </div>
-                  <div>
-                    <h6 class="fw-bold mb-1">${n.title}</h6>
-                    <p class="mb-0 small text-secondary">${n.msg}</p>
-                  </div>
-                  <div class="ms-auto">
-                    <i class="fas fa-chevron-right text-muted small"></i>
-                  </div>
-                </div>
-              </div>
-            `;
-          });
+          return;
         }
+
+        list.classList.remove('d-none');
+        data.forEach(n => {
+          let icon = 'fa-info-circle', bgClass = 'bg-secondary', textClass = 'text-secondary', cardType = 'new';
+          if (n.type === 'new') { icon = 'fa-plus'; bgClass = 'bg-primary'; textClass = 'text-primary'; cardType = 'new'; }
+          else if (n.type === 'reopened') { icon = 'fa-exclamation-circle'; bgClass = 'bg-danger'; textClass = 'text-danger'; cardType = 'reopened'; }
+          else if (n.type === 'feedback') { icon = 'fa-star'; bgClass = 'bg-warning'; textClass = 'text-warning'; cardType = 'feedback'; }
+          else if (n.type === 'reply') { icon = 'fa-comment-dots'; bgClass = 'bg-success'; textClass = 'text-success'; cardType = 'reply'; }
+
+          const card = document.createElement('div');
+          card.className = `card notif-card type-${cardType} mb-3 shadow-sm`;
+          card.dataset.link = safeNotifLink(n.link);
+          card.innerHTML = `
+            <div class="card-body d-flex align-items-center">
+              <div class="icon-box ${bgClass} bg-opacity-10 me-3">
+                <i class="fas ${icon} ${textClass}"></i>
+              </div>
+              <div class="overflow-hidden">
+                <h6 class="fw-bold mb-1">${escapeHtml(n.title)}</h6>
+                <p class="mb-0 small text-secondary text-truncate">${escapeHtml(n.msg)}</p>
+              </div>
+              <div class="ms-auto ps-2">
+                <i class="fas fa-chevron-right text-muted small"></i>
+              </div>
+            </div>
+          `;
+          list.appendChild(card);
+        });
       })
       .catch(err => {
         console.error(err);
-        document.getElementById('loading').innerHTML = '<p class="text-danger">Failed to load notifications.</p>';
+        loading.classList.add('d-none');
+        document.getElementById('errorMsg').textContent = err.message || 'Failed to load notifications.';
+        errorState.classList.remove('d-none');
       });
   }
+
+  document.getElementById('notifList').addEventListener('click', function(e) {
+    const card = e.target.closest('.notif-card');
+    if (card && card.dataset.link) {
+      window.location.href = card.dataset.link;
+    }
+  });
 </script>
 
 </body>

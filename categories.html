@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categories &amp; SLA - IT Ticket Hub</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root { --primary: #4f46e5; --bg-body: #f3f4f6; --sidebar-bg: #0f172a; --sidebar-width: 280px; }
+    body { font-family: 'Inter', sans-serif; background-color: var(--bg-body); overflow-x: hidden; color: #334155; }
+    #wrapper { display: flex; width: 100%; min-height: 100vh; }
+    #sidebar-wrapper { width: var(--sidebar-width); background-color: var(--sidebar-bg); color: #94a3b8; position: fixed; left: 0; top: 0; bottom: 0; display: flex; flex-direction: column; z-index: 1000; transition: all 0.3s; }
+    .sidebar-brand { padding: 2rem 1.5rem; color: #fff; font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .sidebar-brand i { color: var(--primary); }
+    .list-group-item { background: transparent; border: none; color: #94a3b8; padding: 14px 24px; font-weight: 500; cursor: pointer; text-decoration: none; display: block; border-left: 3px solid transparent; }
+    .list-group-item:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .list-group-item.active { background: linear-gradient(90deg, rgba(79, 70, 229, 0.15) 0%, transparent 100%); color: #818cf8; border-left-color: #818cf8; }
+    .sidebar-footer { margin-top: auto; padding: 20px; background: rgba(0,0,0,0.2); }
+    .user-profile { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .user-avatar { width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; }
+    #page-content-wrapper { width: 100%; margin-left: var(--sidebar-width); padding: 30px; transition: all 0.3s; }
+
+    @media (max-width: 992px) {
+      #sidebar-wrapper { margin-left: calc(var(--sidebar-width) * -1); }
+      #page-content-wrapper { margin-left: 0; padding: 16px; }
+      #wrapper.toggled #sidebar-wrapper { margin-left: 0; box-shadow: 5px 0 15px rgba(0,0,0,0.3); }
+      #overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 900; }
+      #wrapper.toggled #overlay { display: block; }
+    }
+
+    .stat-card { background: white; border-radius: 14px; padding: 18px 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08); }
+    .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; font-weight: 700; }
+    .stat-value { font-size: 1.75rem; font-weight: 700; color: #1e293b; margin-top: 2px; }
+
+    .content-card { background: white; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08); border: none; padding: 24px; }
+    .table thead th { background: #f8fafc; color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.04em; border-bottom: 2px solid #e2e8f0; padding: 14px; }
+    .table tbody td { padding: 14px; vertical-align: top; color: #334155; font-size: 0.87rem; border-bottom: 1px solid #f1f5f9; }
+    .badge-status { padding: 5px 11px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; display: inline-block; }
+    .bg-active { background: #dcfce7; color: #166534; }
+    .bg-inactive { background: #fee2e2; color: #991b1b; }
+    .email-chip { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; margin: 2px 2px 0 0; word-break: break-all; }
+    .email-missing { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; font-weight: 600; margin-top: 3px; }
+    .issue-pill { display: inline-block; background: #f1f5f9; color: #334155; border-radius: 16px; padding: 3px 10px; font-size: 0.75rem; margin: 2px; border: 1px solid #e2e8f0; }
+    .sla-section { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #f8fafc; margin-bottom: 12px; }
+    .sla-section h6 { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+<div id="wrapper">
+  <div id="overlay" onclick="toggleSidebar()"></div>
+
+  <div id="sidebar-wrapper">
+    <div class="sidebar-brand"><i class="fa-solid fa-layer-group"></i> <span>IT Ticket Hub</span></div>
+    <div class="list-group list-group-flush mt-3 px-3 gap-1">
+      <a href="dashboard.html" class="list-group-item rounded"><i class="fas fa-chart-pie me-3"></i> Analytics</a>
+      <a href="admin.html" class="list-group-item rounded"><i class="fas fa-list me-3"></i> All Tickets</a>
+      <a href="categories.html" class="list-group-item active rounded"><i class="fas fa-tags me-3"></i> Categories &amp; SLA</a>
+      <a href="notification.html" class="list-group-item rounded"><i class="fas fa-bell me-3"></i> Notifications</a>
+      <a href="users.html" class="list-group-item rounded"><i class="fas fa-users me-3"></i> Manage Users</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <div class="user-avatar" id="userInitial">A</div>
+        <div style="overflow: hidden;">
+          <div style="color: white; font-weight: 600; font-size: 0.9rem;" id="displayUser">Admin</div>
+          <div style="color: #64748b; font-size: 0.75rem;">Administrator</div>
+        </div>
+      </div>
+      <button onclick="logout()" class="btn btn-danger w-100 btn-sm"><i class="fas fa-sign-out-alt me-2"></i> Log Out</button>
+    </div>
+  </div>
+
+  <div id="page-content-wrapper">
+    <nav class="navbar navbar-light bg-white shadow-sm d-lg-none mb-3 rounded">
+      <div class="container-fluid">
+        <button class="btn btn-outline-primary border-0" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+        <span class="navbar-brand mb-0 h1 fw-bold text-primary">Categories &amp; SLA</span>
+      </div>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+      <div>
+        <h3 class="fw-bold mb-1">Categories, TAT &amp; Escalation</h3>
+        <p class="text-muted small mb-0">Manage ticket dropdown issues, response/resolution SLA alerts, and 24-hour escalations</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-warning text-dark fw-semibold" id="runSlaBtn" onclick="runSlaCheck()">
+          <i class="fas fa-bolt me-2"></i>Run SLA Check Now
+        </button>
+        <button type="button" class="btn btn-primary shadow-sm" onclick="openAddModal()">
+          <i class="fas fa-plus me-2"></i>Add Category
+        </button>
+        <button type="button" class="btn btn-white bg-white border shadow-sm" onclick="fetchCategories()" title="Refresh">
+          <i class="fas fa-sync-alt text-muted"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="alert d-none py-2 small"></div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-3 col-6">
+        <div class="stat-card border-start border-4 border-primary">
+          <div class="stat-label">Total Categories</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="stat-card border-start border-4 border-success">
+          <div class="stat-label">Active</div>
+          <div class="stat-value text-success" id="statActive">0</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="stat-card border-start border-4 border-warning">
+          <div class="stat-label">Missing SLA Emails</div>
+          <div class="stat-value text-warning" id="statMissingEmails">0</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="stat-card border-start border-4 border-danger">
+          <div class="stat-label">SLA Trigger Flow</div>
+          <div class="fw-bold mt-2 small text-muted">1st Resp → Resolution → +24h Esc</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-card">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <input type="text" id="searchInput" class="form-control" style="width: 260px;" placeholder="Search category, issue, or email..." onkeyup="renderTable()">
+          <div class="d-flex gap-2 align-items-center bg-light px-2 py-1 rounded border text-nowrap">
+            <div class="form-check form-check-inline mb-0 me-1">
+              <input class="form-check-input" type="checkbox" id="chkActive" onchange="renderTable()">
+              <label class="form-check-label small" for="chkActive">Active</label>
+            </div>
+            <div class="form-check form-check-inline mb-0 me-0">
+              <input class="form-check-input" type="checkbox" id="chkInactive" onchange="renderTable()">
+              <label class="form-check-label small" for="chkInactive">Inactive</label>
+            </div>
+          </div>
+        </div>
+        <small class="text-muted">Tip: Separate multiple emails or issues with commas (<code>,</code>).</small>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Category &amp; Issues</th>
+              <th>First Response SLA</th>
+              <th>Resolution SLA</th>
+              <th>Escalation</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="catTableBody">
+            <tr><td colspan="7" class="text-center py-5 text-muted"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading categories...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Category Modal -->
+<div class="modal fade" id="categoryModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold" id="modalTitle">Add Category</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div id="modalError" class="alert alert-danger py-2 small d-none"></div>
+        <form id="categoryForm">
+          <input type="hidden" id="editId">
+          <div class="row g-3 mb-3">
+            <div class="col-md-2 col-4">
+              <label class="small fw-bold text-muted" for="catOrder">Order</label>
+              <input type="number" id="catOrder" class="form-control" value="0" min="0">
+            </div>
+            <div class="col-md-7 col-8">
+              <label class="small fw-bold text-muted" for="catName">Category Name *</label>
+              <input type="text" id="catName" class="form-control" required placeholder="e.g. Hardware Issue">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" id="catActive" checked>
+                <label class="form-check-label small fw-bold" for="catActive">Active</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="small fw-bold text-muted" for="catSubs">Subcategories / Issues (comma-separated) *</label>
+            <textarea id="catSubs" class="form-control" rows="2" required placeholder="e.g. Desktop Not Working, Laptop Not Working, Monitor Issue" oninput="updateIssuePreview()"></textarea>
+            <div id="issuePreview" class="mt-2"></div>
+          </div>
+
+          <div class="sla-section">
+            <h6 class="text-warning-emphasis"><i class="fas fa-bell me-1"></i> 1. First Response TAT Alert</h6>
+            <p class="small text-muted mb-2">Emailed if ticket status stays <strong>New</strong> beyond this time.</p>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="small fw-bold text-muted" for="frLabel">TAT Label *</label>
+                <input type="text" id="frLabel" class="form-control form-control-sm" required placeholder="e.g. 30 minutes">
+              </div>
+              <div class="col-md-3">
+                <label class="small fw-bold text-muted" for="frMins">Minutes *</label>
+                <input type="number" id="frMins" class="form-control form-control-sm" required min="1" placeholder="30">
+              </div>
+              <div class="col-md-5">
+                <label class="small fw-bold text-muted" for="frEmails">Alert Emails (comma-separated)</label>
+                <input type="text" id="frEmails" class="form-control form-control-sm" placeholder="it1@company.com, it2@company.com">
+              </div>
+            </div>
+          </div>
+
+          <div class="sla-section">
+            <h6 class="text-danger-emphasis"><i class="fas fa-hourglass-end me-1"></i> 2. Resolution TAT Alert</h6>
+            <p class="small text-muted mb-2">Emailed if ticket is not <strong>Resolved / Closed</strong> after this time.</p>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="small fw-bold text-muted" for="resLabel">TAT Label *</label>
+                <input type="text" id="resLabel" class="form-control form-control-sm" required placeholder="e.g. 1 business day">
+              </div>
+              <div class="col-md-3">
+                <label class="small fw-bold text-muted" for="resMins">Minutes *</label>
+                <input type="number" id="resMins" class="form-control form-control-sm" required min="1" placeholder="480">
+              </div>
+              <div class="col-md-5">
+                <label class="small fw-bold text-muted" for="resEmails">Alert Emails (comma-separated)</label>
+                <input type="text" id="resEmails" class="form-control form-control-sm" placeholder="lead@company.com">
+              </div>
+            </div>
+          </div>
+
+          <div class="sla-section mb-3">
+            <h6 class="text-danger"><i class="fas fa-fire me-1"></i> 3. Escalation Email</h6>
+            <p class="small text-muted mb-2">Escalated if ticket is still open after the delay following the Resolution TAT mail.</p>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="small fw-bold text-muted" for="escDelay">Delay After TAT Mail (Hours) *</label>
+                <input type="number" id="escDelay" class="form-control form-control-sm" required min="1" value="24">
+              </div>
+              <div class="col-md-8">
+                <label class="small fw-bold text-muted" for="escEmails">Escalation Emails (comma-separated)</label>
+                <input type="text" id="escEmails" class="form-control form-control-sm" placeholder="hod@company.com, manager@company.com">
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="saveCatBtn" class="btn btn-primary px-4">Save Category</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let allCategories = [];
+
+  if (requireRole('Admin')) {
+    document.getElementById('displayUser').innerText = user.userId;
+    document.getElementById('userInitial').innerText = user.userId.charAt(0).toUpperCase();
+    window.addEventListener('DOMContentLoaded', fetchCategories);
+  }
+
+  function toggleSidebar() { document.getElementById('wrapper').classList.toggle('toggled'); }
+
+  function showBanner(type, text) {
+    const el = document.getElementById('statusBanner');
+    el.className = `alert alert-${type} py-2 small`;
+    el.textContent = text;
+    el.classList.remove('d-none');
+  }
+
+  function fetchCategories() {
+    const tbody = document.getElementById('catTableBody');
+    apiRequest({ action: 'getCategories', includeInactive: true })
+      .then(data => {
+        allCategories = requireArrayResponse(data, 'categories');
+        updateStats();
+        renderTable();
+      })
+      .catch(err => {
+        console.error('Failed to load categories:', err);
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5 text-danger"><i class="fas fa-exclamation-triangle me-2"></i>${escapeHtml(err.message || 'Failed to load categories.')}</td></tr>`;
+      });
+  }
+
+  function updateStats() {
+    document.getElementById('statTotal').innerText = allCategories.length;
+    document.getElementById('statActive').innerText = allCategories.filter(c => c.isActive).length;
+    document.getElementById('statMissingEmails').innerText = allCategories.filter(c =>
+      c.isActive && (!c.firstResponseEmails || !c.resolutionEmails || !c.escalationEmails)
+    ).length;
+  }
+
+  function renderEmailChips(rawStr) {
+    const list = String(rawStr || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (list.length === 0) return '<span class="email-missing"><i class="fas fa-exclamation-circle me-1"></i>Not set</span>';
+    return list.map(email => `<span class="email-chip">${escapeHtml(email)}</span>`).join('');
+  }
+
+  function renderTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const chkActive = document.getElementById('chkActive').checked;
+    const chkInactive = document.getElementById('chkInactive').checked;
+    const tbody = document.getElementById('catTableBody');
+    tbody.innerHTML = '';
+
+    const filtered = allCategories.filter(c => {
+      const matchSearch = !search ||
+        String(c.categoryName).toLowerCase().includes(search) ||
+        String(c.subcategories).toLowerCase().includes(search) ||
+        String(c.firstResponseEmails || '').toLowerCase().includes(search) ||
+        String(c.resolutionEmails || '').toLowerCase().includes(search) ||
+        String(c.escalationEmails || '').toLowerCase().includes(search);
+
+      let matchStatus = true;
+      if (chkActive && !chkInactive) matchStatus = c.isActive;
+      else if (!chkActive && chkInactive) matchStatus = !c.isActive;
+      return matchSearch && matchStatus;
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No categories found.</td></tr>';
+      return;
+    }
+
+    filtered.forEach(c => {
+      const issues = splitSubcategories(c.subcategories);
+      const preview = issues.slice(0, 3).map(escapeHtml).join(', ') + (issues.length > 3 ? ` +${issues.length - 3} more` : '');
+      const statusBadge = c.isActive
+        ? '<span class="badge-status bg-active">Active</span>'
+        : '<span class="badge-status bg-inactive">Inactive</span>';
+      const toggleIcon = c.isActive ? 'fa-ban' : 'fa-check';
+      const toggleClass = c.isActive ? 'btn-outline-warning' : 'btn-outline-success';
+      const toggleTitle = c.isActive ? 'Deactivate' : 'Activate';
+
+      const tr = document.createElement('tr');
+      tr.dataset.catId = c.id;
+      tr.innerHTML = `
+        <td class="text-muted fw-semibold">${escapeHtml(c.sortOrder)}</td>
+        <td style="min-width: 200px;">
+          <div class="fw-bold text-dark">${escapeHtml(c.categoryName)}</div>
+          <div class="small text-muted mt-1"><span class="badge bg-light text-dark border me-1">${issues.length}</span>${preview}</div>
+        </td>
+        <td style="min-width: 170px;">
+          <div class="fw-semibold small">${escapeHtml(c.firstResponseTat)} <span class="text-muted">(${escapeHtml(c.firstResponseTatMinutes)}m)</span></div>
+          <div>${renderEmailChips(c.firstResponseEmails)}</div>
+        </td>
+        <td style="min-width: 170px;">
+          <div class="fw-semibold small">${escapeHtml(c.resolutionTat)} <span class="text-muted">(${escapeHtml(c.resolutionTatMinutes)}m)</span></div>
+          <div>${renderEmailChips(c.resolutionEmails)}</div>
+        </td>
+        <td style="min-width: 160px;">
+          <div class="fw-semibold small text-danger">+${escapeHtml(c.escalationDelayHours)}h after TAT mail</div>
+          <div>${renderEmailChips(c.escalationEmails)}</div>
+        </td>
+        <td>${statusBadge}</td>
+        <td class="text-end text-nowrap">
+          <button type="button" class="btn btn-sm btn-outline-primary cat-action-btn me-1" data-action="edit" title="Edit"><i class="fas fa-pen"></i></button>
+          <button type="button" class="btn btn-sm ${toggleClass} cat-action-btn me-1" data-action="toggle" title="${toggleTitle}"><i class="fas ${toggleIcon}"></i></button>
+          <button type="button" class="btn btn-sm btn-outline-danger cat-action-btn" data-action="delete" title="Delete"><i class="fas fa-trash"></i></button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('catTableBody').addEventListener('click', function(e) {
+    const btn = e.target.closest('.cat-action-btn');
+    if (!btn) return;
+    const row = btn.closest('tr[data-cat-id]');
+    if (!row) return;
+    const cat = allCategories.find(c => String(c.id) === String(row.dataset.catId));
+    if (!cat) return;
+
+    const action = btn.dataset.action;
+    if (action === 'edit') openEditModal(cat);
+    else if (action === 'toggle') toggleCategory(cat);
+    else if (action === 'delete') deleteCategory(cat);
+  });
+
+  function updateIssuePreview() {
+    const issues = splitSubcategories(document.getElementById('catSubs').value);
+    const wrap = document.getElementById('issuePreview');
+    wrap.innerHTML = issues.map(i => `<span class="issue-pill">${escapeHtml(i)}</span>`).join('');
+  }
+
+  function openAddModal() {
+    document.getElementById('modalTitle').textContent = 'Add Category';
+    document.getElementById('modalError').classList.add('d-none');
+    document.getElementById('categoryForm').reset();
+    document.getElementById('editId').value = '';
+    document.getElementById('catOrder').value = allCategories.length + 1;
+    document.getElementById('catActive').checked = true;
+    document.getElementById('escDelay').value = 24;
+    updateIssuePreview();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('categoryModal')).show();
+  }
+
+  function openEditModal(cat) {
+    document.getElementById('modalTitle').textContent = 'Edit Category';
+    document.getElementById('modalError').classList.add('d-none');
+    document.getElementById('editId').value = cat.id;
+    document.getElementById('catOrder').value = cat.sortOrder;
+    document.getElementById('catName').value = cat.categoryName;
+    document.getElementById('catActive').checked = cat.isActive;
+    document.getElementById('catSubs').value = cat.subcategories;
+    document.getElementById('frLabel').value = cat.firstResponseTat;
+    document.getElementById('frMins').value = cat.firstResponseTatMinutes;
+    document.getElementById('frEmails').value = cat.firstResponseEmails || '';
+    document.getElementById('resLabel').value = cat.resolutionTat;
+    document.getElementById('resMins').value = cat.resolutionTatMinutes;
+    document.getElementById('resEmails').value = cat.resolutionEmails || '';
+    document.getElementById('escDelay').value = cat.escalationDelayHours || 24;
+    document.getElementById('escEmails').value = cat.escalationEmails || '';
+    updateIssuePreview();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('categoryModal')).show();
+  }
+
+  document.getElementById('categoryForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const errEl = document.getElementById('modalError');
+    errEl.classList.add('d-none');
+
+    const editId = document.getElementById('editId').value;
+    const payload = {
+      action: 'manageCategory',
+      type: editId ? 'update' : 'add',
+      sortOrder: parseInt(document.getElementById('catOrder').value, 10) || 0,
+      categoryName: document.getElementById('catName').value.trim(),
+      isActive: document.getElementById('catActive').checked,
+      subcategories: document.getElementById('catSubs').value.trim(),
+      firstResponseTat: document.getElementById('frLabel').value.trim(),
+      firstResponseTatMinutes: parseInt(document.getElementById('frMins').value, 10),
+      firstResponseEmails: document.getElementById('frEmails').value.trim(),
+      resolutionTat: document.getElementById('resLabel').value.trim(),
+      resolutionTatMinutes: parseInt(document.getElementById('resMins').value, 10),
+      resolutionEmails: document.getElementById('resEmails').value.trim(),
+      escalationDelayHours: parseInt(document.getElementById('escDelay').value, 10) || 24,
+      escalationEmails: document.getElementById('escEmails').value.trim()
+    };
+    if (editId) payload.id = editId;
+
+    const btn = document.getElementById('saveCatBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    apiRequest(payload)
+      .then(d => {
+        if (d && d.success) {
+          bootstrap.Modal.getInstance(document.getElementById('categoryModal')).hide();
+          showBanner('success', d.message);
+          fetchCategories();
+        } else {
+          errEl.textContent = (d && d.message) || 'Could not save category.';
+          errEl.classList.remove('d-none');
+        }
+      })
+      .catch(err => {
+        errEl.textContent = err.message || 'Connection Error';
+        errEl.classList.remove('d-none');
+      })
+      .finally(() => {
+        btn.disabled = false;
+        btn.textContent = 'Save Category';
+      });
+  });
+
+  function toggleCategory(cat) {
+    apiRequest({ action: 'manageCategory', type: 'toggle', id: cat.id, isActive: !cat.isActive })
+      .then(d => {
+        if (d && d.success) {
+          showBanner('success', d.message);
+          fetchCategories();
+        } else {
+          showBanner('danger', (d && d.message) || 'Failed to update category.');
+        }
+      })
+      .catch(err => showBanner('danger', err.message || 'Connection Error'));
+  }
+
+  function deleteCategory(cat) {
+    if (!confirm(`Delete category "${cat.categoryName}"? Existing tickets keep their saved text.`)) return;
+    apiRequest({ action: 'manageCategory', type: 'delete', id: cat.id })
+      .then(d => {
+        if (d && d.success) {
+          showBanner('success', d.message);
+          fetchCategories();
+        } else {
+          showBanner('danger', (d && d.message) || 'Failed to delete category.');
+        }
+      })
+      .catch(err => showBanner('danger', err.message || 'Connection Error'));
+  }
+
+  function runSlaCheck() {
+    const btn = document.getElementById('runSlaBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin me-2"></i>Checking SLA...';
+
+    apiRequest({ action: 'runSlaCheckNow' })
+      .then(d => {
+        if (d && d.success) {
+          showBanner('info', d.message || 'SLA check completed.');
+        } else {
+          showBanner('danger', (d && d.message) || 'SLA check failed.');
+        }
+      })
+      .catch(err => showBanner('danger', err.message || 'Connection Error'))
+      .finally(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-bolt me-2"></i>Run SLA Check Now';
+      });
+  }
+</script>
+
+</body>
+</html>
