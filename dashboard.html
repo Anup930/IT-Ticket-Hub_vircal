@@ -102,6 +102,9 @@
       <a href="dashboard.html" class="list-group-item active rounded">
         <i class="fas fa-chart-pie me-3"></i> Analytics
       </a>
+      <a href="presentation.html" class="list-group-item rounded">
+        <i class="fas fa-display me-3"></i> Presentation
+      </a>
       <a href="admin.html" class="list-group-item rounded">
         <i class="fas fa-list me-3"></i> All Tickets
       </a>
@@ -143,9 +146,17 @@
         <h3 class="fw-bold mb-1">Analytics Dashboard</h3>
         <p class="text-muted small mb-0">Real-time insights &amp; performance metrics</p>
       </div>
-      <button class="btn btn-white bg-white border shadow-sm" onclick="fetchData()">
-        <i class="fas fa-sync-alt text-muted me-2"></i> Refresh
-      </button>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="presentation.html" class="btn btn-primary shadow-sm">
+          <i class="fas fa-display me-2"></i> Open Presentation
+        </a>
+        <button type="button" class="btn btn-outline-primary bg-white shadow-sm" id="sendDailyBtn" onclick="sendDailyReport()">
+          <i class="fas fa-paper-plane me-2"></i> Email Report
+        </button>
+        <button class="btn btn-white bg-white border shadow-sm" onclick="fetchData()">
+          <i class="fas fa-sync-alt text-muted me-2"></i> Refresh
+        </button>
+      </div>
     </div>
 
     <div id="errorBanner" class="alert alert-danger d-none py-2 small"></div>
@@ -538,6 +549,20 @@
       `;
       tbody.appendChild(tr);
     });
+  }
+
+  function sendDailyReport() {
+    const btn = document.getElementById('sendDailyBtn');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin me-2"></i>Sending...';
+    apiRequest({ action: 'sendDailyReportNow' })
+      .then(d => {
+        if (d && d.success) alert(d.message);
+        else alert('Error: ' + ((d && d.message) || 'Failed to send report'));
+      })
+      .catch(err => alert(err.message || 'Connection Error'))
+      .finally(() => { btn.disabled = false; btn.innerHTML = orig; });
   }
 </script>
 

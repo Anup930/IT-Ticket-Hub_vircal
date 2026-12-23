@@ -9,11 +9,14 @@
 //   HOD_EMAIL           - Email address for reopened ticket escalations
 // Optional Script Properties:
 //   APP_URL             - Public frontend URL (defaults to GitHub Pages URL below)
+//   DAILY_REPORT_EMAILS - Optional extra comma-separated emails for daily >7d pending digest
 //   TELEGRAM_BOT_TOKEN  - Bot token from @BotFather (rotate if previously committed)
 //   TELEGRAM_CHAT_ID    - Telegram group/chat ID for new ticket alerts
 //   SESSION_SECRET      - Auto-generated on first login if not set
 
 const DEFAULT_APP_URL = "https://anup930.github.io/IT-Ticket-Hub/";
+const DEFAULT_DAILY_REPORT_EMAIL = "arvind@gretexgroup.com";
+const OVERDUE_PENDING_DAYS = 7;
 const SESSION_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const RESET_MAX_ATTEMPTS = 5;
@@ -51,6 +54,7 @@ function getConfig() {
     driveFolderId: props.getProperty('Folder_ID') || '',
     adminEmail: props.getProperty('ADMIN_EMAIL') || '',
     hodEmail: props.getProperty('HOD_EMAIL') || '',
+    dailyReportEmails: props.getProperty('DAILY_REPORT_EMAILS') || '',
     appUrl: props.getProperty('APP_URL') || DEFAULT_APP_URL,
     telegramBotToken: props.getProperty('TELEGRAM_BOT_TOKEN') || '',
     telegramChatId: props.getProperty('TELEGRAM_CHAT_ID') || ''
@@ -585,6 +589,9 @@ function doPost(e) {
     } else if (action === 'runSlaCheckNow') {
       if (session.role !== 'Admin') return createJSONResponse({ success: false, message: 'Forbidden: Admin access required.' });
       result = checkTicketSlaAndEscalations();
+    } else if (action === 'sendDailyReportNow') {
+      if (session.role !== 'Admin') return createJSONResponse({ success: false, message: 'Forbidden: Admin access required.' });
+      result = sendDailyOverduePendingReport();
     } else {
       result = { success: false, message: 'Unknown action.' };
     }
@@ -1131,8 +1138,23 @@ function getTickets(userId) {
   });
 }
 
+function fetchAllSupabaseRows(baseEndpoint) {
+  const pageSize = 1000;
+  const maxPages = 20;
+  const sep = baseEndpoint.includes('?') ? '&' : '?';
+  const all = [];
+  for (let page = 0; page < maxPages; page++) {
+    const offset = page * pageSize;
+    const chunk = callSupabase(`${baseEndpoint}${sep}limit=${pageSize}&offset=${offset}`);
+    if (!Array.isArray(chunk) || chunk.length === 0) break;
+    for (let i = 0; i < chunk.length; i++) all.push(chunk[i]);
+    if (chunk.length < pageSize) break;
+  }
+  return all;
+}
+
 function getAdminData() {
-  const data = callSupabase('tickets?order=created_at.desc');
+  const data = fetchAllSupabaseRows('tickets?order=created_at.desc');
   if (!Array.isArray(data)) return [];
 
   return data.map(function(row) {
@@ -2055,4 +2077,335 @@ function checkTicketSlaAndEscalations() {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ==========================================
+// DAILY PENDING (> 7 DAYS) EXECUTIVE EMAIL REPORT
+// ==========================================
+function formatReportDateShort(isoString) {
+  if (!isoString) return '-';
+  const d = new Date(isoString);
+  if (isNaN(d.getTime())) return String(isoString);
+  const tz = Session.getScriptTimeZone() || 'Asia/Kolkata';
+  return Utilities.formatDate(d, tz, 'dd MMM yyyy, HH:mm');
+}
+
+function formatAgeDuration(createdIso, nowMs) {
+  const createdMs = new Date(createdIso).getTime();
+  if (isNaN(createdMs)) return { label: '-', days: 0, ms: 0 };
+  const diffMs = Math.max(0, nowMs - createdMs);
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const mins = totalMinutes % 60;
+  let label;
+  if (days > 0) label = `${days}d ${hours}h`;
+  else if (hours > 0) label = `${hours}h ${mins}m`;
+  else label = `${Math.max(1, mins)}m`;
+  return { label: label, days: days, ms: diffMs };
+}
+
+function getDailyReportRecipients(cfg) {
+  const custom = cfg && cfg.dailyReportEmails ? normalizeEmailList(cfg.dailyReportEmails) : null;
+  if (custom && custom.ok && custom.list.length > 0) {
+    return custom.list;
+  }
+  return [DEFAULT_DAILY_REPORT_EMAIL];
+}
+
+function renderDailyReportStatusPill(status) {
+  const s = String(status || '').toLowerCase();
+  let bg = '#e2e8f0', fg = '#334155';
+  if (s.includes('reopened')) { bg = '#fee2e2'; fg = '#b91c1c'; }
+  else if (s.includes('new')) { bg = '#dbeafe'; fg = '#1d4ed8'; }
+  else if (s.includes('progress')) { bg = '#fef3c7'; fg = '#b45309'; }
+  else if (s.includes('pending')) { bg = '#ffedd5'; fg = '#c2410c'; }
+  else if (s.includes('resolved')) { bg = '#dcfce7'; fg = '#15803d'; }
+  return `<span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${bg};color:${fg};white-space:nowrap;">${escapeHtml(status || 'Unknown')}</span>`;
+}
+
+function renderDailyReportPriorityPill(priority) {
+  const p = String(priority || '').toLowerCase();
+  let dot = '#10b981', fg = '#047857';
+  if (p === 'high') { dot = '#ef4444'; fg = '#b91c1c'; }
+  else if (p === 'medium') { dot = '#f59e0b'; fg = '#b45309'; }
+  return `<span style="font-size:12px;font-weight:700;color:${fg};white-space:nowrap;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dot};margin-right:5px;vertical-align:middle;"></span>${escapeHtml(priority || 'Medium')}</span>`;
+}
+
+function renderDailyTicketRows(tickets, nowMs, highlightOverdue) {
+  return tickets.map(function(t, idx) {
+    const rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+    const age = formatAgeDuration(t.created_at, nowMs);
+    const ageBg = highlightOverdue ? '#fee2e2' : '#fef3c7';
+    const ageColor = highlightOverdue ? '#b91c1c' : '#92400e';
+    const issueTitle = t.category
+      ? `${t.category}${t.subcategory ? ' — ' + t.subcategory : ''}`
+      : (t.subject || 'IT Issue');
+    return `
+      <tr style="background:${rowBg};">
+        <td style="padding:11px 12px;border-bottom:1px solid #e2e8f0;font-family:Consolas,Menlo,monospace;font-size:12px;font-weight:700;color:#0f172a;white-space:nowrap;">#${escapeHtml(t.id)}</td>
+        <td style="padding:11px 12px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#1e293b;">
+          <div style="font-weight:600;">${escapeHtml(issueTitle)}</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px;">Updated: ${escapeHtml(formatReportDateShort(t.updated_at || t.created_at))}</div>
+        </td>
+        <td style="padding:11px 12px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#334155;">${escapeHtml(t.user_id || '-')}</td>
+        <td style="padding:11px 12px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#475569;white-space:nowrap;">${escapeHtml(formatReportDateShort(t.created_at))}</td>
+        <td style="padding:11px 12px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
+          <span style="display:inline-block;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700;background:${ageBg};color:${ageColor};">${escapeHtml(age.label)}</span>
+        </td>
+        <td style="padding:11px 12px;border-bottom:1px solid #e2e8f0;">${renderDailyReportPriorityPill(t.priority)}</td>
+        <td style="padding:11px 12px;border-bottom:1px solid #e2e8f0;">${renderDailyReportStatusPill(t.status)}</td>
+      </tr>`;
+  }).join('');
+}
+
+function renderDailyTicketTable(tickets, nowMs, highlightOverdue) {
+  return `
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+      <thead>
+        <tr style="background:#0f172a;color:#e2e8f0;text-align:left;">
+          <th style="padding:10px 12px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Ticket</th>
+          <th style="padding:10px 12px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Pending Issue</th>
+          <th style="padding:10px 12px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">User</th>
+          <th style="padding:10px 12px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Created Date</th>
+          <th style="padding:10px 12px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Pending Since</th>
+          <th style="padding:10px 12px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Priority</th>
+          <th style="padding:10px 12px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${renderDailyTicketRows(tickets, nowMs, highlightOverdue)}
+      </tbody>
+    </table>`;
+}
+
+function buildDailyPendingReportHtml(stats, overdueTickets, recentOpenTickets, now, appUrl) {
+  const tz = Session.getScriptTimeZone() || 'Asia/Kolkata';
+  const reportTimeStr = Utilities.formatDate(now, tz, 'dd MMM yyyy, hh:mm a');
+  const nowMs = now.getTime();
+  const hasOverdue = overdueTickets.length > 0;
+  const hasRecentOpen = recentOpenTickets.length > 0;
+
+  const badgeBg = hasOverdue ? '#dc2626' : (hasRecentOpen ? '#d97706' : '#059669');
+  const badgeText = hasOverdue
+    ? `ACTION REQUIRED · ${overdueTickets.length} OVERDUE > 7 DAYS`
+    : (hasRecentOpen ? `NO >7D OVERDUE · ${recentOpenTickets.length} OPEN (< 7 DAYS)` : 'ALL CLEAR · ZERO PENDING TICKETS');
+
+  const calloutHtml = hasOverdue
+    ? (function() {
+        const oldest = overdueTickets[0];
+        const age = formatAgeDuration(oldest.created_at, nowMs);
+        return `
+          <div style="background:#fef2f2;border:1px solid #fecaca;border-left:5px solid #dc2626;border-radius:10px;padding:14px 18px;margin:20px 0;">
+            <div style="font-size:12px;font-weight:700;color:#991b1b;text-transform:uppercase;letter-spacing:0.05em;">Attention Needed — Oldest Pending Ticket</div>
+            <div style="font-size:14px;color:#7f1d1d;margin-top:4px;">
+              <strong>#${escapeHtml(oldest.id)}</strong> (${escapeHtml(oldest.subject || 'IT Issue')}) raised by <strong>${escapeHtml(oldest.user_id)}</strong> on <strong>${escapeHtml(formatReportDateShort(oldest.created_at))}</strong> has been pending for <strong>${escapeHtml(age.label)}</strong>.
+            </div>
+          </div>`;
+      })()
+    : `
+      <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-left:5px solid #059669;border-radius:10px;padding:14px 18px;margin:20px 0;">
+        <div style="font-size:13px;font-weight:700;color:#065f46;text-transform:uppercase;letter-spacing:0.04em;">All Clear — Zero Tickets Pending &gt; 7 Days</div>
+        <div style="font-size:13px;color:#047857;margin-top:4px;">
+          ${hasRecentOpen
+            ? `No ticket has exceeded 1 week. Below is the complete report of ${recentOpenTickets.length} open ticket(s) currently within 7 days, along with their exact created dates and pending duration.`
+            : 'There are currently zero open or pending tickets in the entire IT Ticket Hub. Every ticket is Resolved or Closed.'}
+        </div>
+      </div>`;
+
+  const overdueSection = hasOverdue
+    ? `
+      <div style="margin-top:24px;">
+        <h3 style="margin:0 0 10px 0;font-size:15px;color:#991b1b;">Tickets Pending More Than 1 Week (&gt; 7 Days) — ${overdueTickets.length}</h3>
+        ${renderDailyTicketTable(overdueTickets, nowMs, true)}
+      </div>`
+    : '';
+
+  const recentSection = hasRecentOpen
+    ? `
+      <div style="margin-top:24px;">
+        <h3 style="margin:0 0 10px 0;font-size:15px;color:#0f172a;">Other Active / Pending Tickets (&le; 7 Days) — ${recentOpenTickets.length}</h3>
+        ${renderDailyTicketTable(recentOpenTickets, nowMs, false)}
+      </div>`
+    : (!hasOverdue ? `
+      <div style="margin-top:22px;padding:24px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;">
+        <div style="font-size:16px;font-weight:700;color:#059669;">100% Queue Cleared</div>
+        <div style="font-size:13px;color:#64748b;margin-top:4px;">Koi bhi ticket pending nahi hai as of ${escapeHtml(reportTimeStr)}.</div>
+      </div>` : '');
+
+  const presUrl = String(appUrl || DEFAULT_APP_URL).replace(/\/+$/, '') + '/presentation.html';
+  const statusCounts = stats.statusCounts;
+
+  return `
+  <!DOCTYPE html>
+  <html lang="en">
+  <body style="margin:0;padding:0;background:#eef2f7;font-family:'Segoe UI',Arial,sans-serif;color:#1e293b;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef2f7;padding:26px 12px;">
+      <tr>
+        <td align="center">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:780px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;">
+            <!-- Top Accent Bar -->
+            <tr>
+              <td style="height:5px;background:linear-gradient(90deg,#22d3ee,#6366f1,#a855f7);background-color:#4f46e5;"></td>
+            </tr>
+            <!-- Hero Header -->
+            <tr>
+              <td style="background:#0b1224;padding:28px 30px;color:#f8fafc;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td>
+                      <div style="font-family:Consolas,Menlo,monospace;font-size:11px;letter-spacing:0.14em;color:#22d3ee;text-transform:uppercase;">IT Ticket Hub &middot; Daily Executive Report</div>
+                      <h1 style="margin:6px 0 4px 0;font-size:24px;color:#ffffff;font-weight:700;">Pending Issues &amp; Aging Digest</h1>
+                      <div style="font-size:12px;color:#94a3b8;">Generated on ${escapeHtml(reportTimeStr)} (${escapeHtml(tz)})</div>
+                    </td>
+                    <td align="right" valign="top">
+                      <span style="display:inline-block;padding:7px 14px;border-radius:999px;background:${badgeBg};color:#ffffff;font-size:11px;font-weight:700;letter-spacing:0.05em;">${escapeHtml(badgeText)}</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Body -->
+            <tr>
+              <td style="padding:26px 30px;">
+                <!-- KPI Cards -->
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:10px 0;margin:0 -10px;">
+                  <tr>
+                    <td width="25%" style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid #6366f1;border-radius:10px;padding:14px;text-align:center;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#64748b;letter-spacing:0.06em;">Total Tickets</div>
+                      <div style="font-size:26px;font-weight:800;color:#0f172a;margin-top:4px;">${stats.total}</div>
+                    </td>
+                    <td width="25%" style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid #f59e0b;border-radius:10px;padding:14px;text-align:center;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#64748b;letter-spacing:0.06em;">Open / Pending</div>
+                      <div style="font-size:26px;font-weight:800;color:#b45309;margin-top:4px;">${stats.open}</div>
+                    </td>
+                    <td width="25%" style="background:${hasOverdue ? '#fef2f2' : '#ecfdf5'};border:1px solid ${hasOverdue ? '#fecaca' : '#a7f3d0'};border-top:3px solid ${hasOverdue ? '#dc2626' : '#059669'};border-radius:10px;padding:14px;text-align:center;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:${hasOverdue ? '#991b1b' : '#065f46'};letter-spacing:0.06em;">Pending &gt; 7 Days</div>
+                      <div style="font-size:26px;font-weight:800;color:${hasOverdue ? '#dc2626' : '#059669'};margin-top:4px;">${overdueTickets.length}</div>
+                    </td>
+                    <td width="25%" style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid #10b981;border-radius:10px;padding:14px;text-align:center;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#64748b;letter-spacing:0.06em;">Resolution Rate</div>
+                      <div style="font-size:26px;font-weight:800;color:#059669;margin-top:4px;">${stats.resolutionRate}%</div>
+                    </td>
+                  </tr>
+                </table>
+
+                ${calloutHtml}
+                ${overdueSection}
+                ${recentSection}
+
+                <!-- Full Status Breakdown -->
+                <div style="margin-top:26px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+                  <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">Complete Ticket Status Breakdown</div>
+                  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="text-align:center;font-size:12px;">
+                    <tr>
+                      <td style="padding:6px;"><div style="color:#1d4ed8;font-weight:800;font-size:17px;">${statusCounts.New}</div><div style="color:#64748b;font-size:10px;text-transform:uppercase;">New</div></td>
+                      <td style="padding:6px;"><div style="color:#b45309;font-weight:800;font-size:17px;">${statusCounts['In Progress']}</div><div style="color:#64748b;font-size:10px;text-transform:uppercase;">In Progress</div></td>
+                      <td style="padding:6px;"><div style="color:#c2410c;font-weight:800;font-size:17px;">${statusCounts.Pending}</div><div style="color:#64748b;font-size:10px;text-transform:uppercase;">Pending</div></td>
+                      <td style="padding:6px;"><div style="color:#dc2626;font-weight:800;font-size:17px;">${statusCounts.Reopened}</div><div style="color:#64748b;font-size:10px;text-transform:uppercase;">Reopened</div></td>
+                      <td style="padding:6px;"><div style="color:#15803d;font-weight:800;font-size:17px;">${statusCounts.Resolved}</div><div style="color:#64748b;font-size:10px;text-transform:uppercase;">Resolved</div></td>
+                      <td style="padding:6px;"><div style="color:#475569;font-weight:800;font-size:17px;">${statusCounts.Closed}</div><div style="color:#64748b;font-size:10px;text-transform:uppercase;">Closed</div></td>
+                      <td style="padding:6px;border-left:1px solid #cbd5e1;"><div style="color:#6366f1;font-weight:800;font-size:17px;">${stats.avgRating}</div><div style="color:#64748b;font-size:10px;text-transform:uppercase;">Avg Rating</div></td>
+                    </tr>
+                  </table>
+                </div>
+
+                <!-- CTAs -->
+                <div style="text-align:center;margin-top:26px;">
+                  <a href="${escapeHtml(presUrl)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:13px;margin:4px;">Open Live Presentation Slide</a>
+                  <a href="${escapeHtml(appUrl)}" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:13px;margin:4px;">Manage Tickets</a>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 30px;text-align:center;font-size:11px;color:#64748b;">
+                Automated Daily Circulation &middot; IT Ticket Hub &middot; Sent even when 0 tickets are pending &gt; 7 days so full status is always visible.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+  </html>`;
+}
+
+// Attach to Apps Script Time-Driven Trigger (Day timer -> Every morning e.g. 9am-10am)
+function sendDailyOverduePendingReport() {
+  const cfg = getConfig();
+  const recipients = getDailyReportRecipients(cfg);
+  if (!recipients || recipients.length === 0) {
+    return { success: false, message: 'No report recipients configured.' };
+  }
+
+  const allTickets = fetchAllSupabaseRows('tickets?order=created_at.asc');
+  const now = new Date();
+  const nowMs = now.getTime();
+  const weekMs = OVERDUE_PENDING_DAYS * 24 * 60 * 60 * 1000;
+
+  const statusCounts = { New: 0, 'In Progress': 0, Pending: 0, Reopened: 0, Resolved: 0, Closed: 0 };
+  const overdueTickets = [];
+  const recentOpenTickets = [];
+  let ratingSum = 0, ratingCount = 0;
+
+  allTickets.forEach(function(t) {
+    const st = String(t.status || 'New');
+    if (statusCounts[st] !== undefined) statusCounts[st]++;
+
+    const r = parseInt(t.rating, 10);
+    if (!isNaN(r) && r > 0) {
+      ratingSum += r;
+      ratingCount++;
+    }
+
+    if (st !== 'Resolved' && st !== 'Closed') {
+      const createdMs = new Date(t.created_at).getTime();
+      const ageMs = isNaN(createdMs) ? 0 : Math.max(0, nowMs - createdMs);
+      if (ageMs >= weekMs) overdueTickets.push(t);
+      else recentOpenTickets.push(t);
+    }
+  });
+
+  // Sort oldest first
+  const byOldest = function(a, b) {
+    return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+  };
+  overdueTickets.sort(byOldest);
+  recentOpenTickets.sort(byOldest);
+
+  const total = allTickets.length;
+  const open = overdueTickets.length + recentOpenTickets.length;
+  const closedOrResolved = total - open;
+  const stats = {
+    total: total,
+    open: open,
+    overdue: overdueTickets.length,
+    resolutionRate: total > 0 ? Math.round((closedOrResolved / total) * 100) : 100,
+    avgRating: ratingCount > 0 ? (ratingSum / ratingCount).toFixed(1) : 'N/A',
+    statusCounts: statusCounts
+  };
+
+  const tz = Session.getScriptTimeZone() || 'Asia/Kolkata';
+  const dateLabel = Utilities.formatDate(now, tz, 'dd MMM yyyy');
+  const subject = overdueTickets.length > 0
+    ? `[IT Ticket Hub] Daily Alert: ${overdueTickets.length} Ticket(s) Pending > 7 Days (${dateLabel})`
+    : `[IT Ticket Hub] Daily Report: No Tickets Pending > 7 Days (${dateLabel})`;
+
+  const html = buildDailyPendingReportHtml(stats, overdueTickets, recentOpenTickets, now, cfg.appUrl);
+  const sent = sendBulkEmail(recipients.join(', '), subject, html);
+  if (!sent) {
+    return { success: false, message: 'Failed to send daily report email. Check Apps Script logs.' };
+  }
+
+  return {
+    success: true,
+    recipients: recipients,
+    totalTickets: total,
+    openTickets: open,
+    overdueCount: overdueTickets.length,
+    message: `Daily report sent to ${recipients.join(', ')} — Total: ${total}, Open: ${open}, Pending > 7d: ${overdueTickets.length}.`
+  };
 }
